@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Knowledge\Application;
+
+use App\Knowledge\Infrastructure\ChunkStore;
+use Symfony\AI\Store\Document\VectorDocumentInterface;
+use Symfony\AI\Store\Document\VectorizerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Uid\Uuid;
+
+final readonly class SearchChunks
+{
+    private const int LIMIT = 3;
+    private const int CANDIDATES = 20;
+    private const int RRF_K = 60;
+
+    // ts_rank nie zna częstości słów, więc bez tej listy „jest” ważyłoby tyle co „wypowiedzenia”.
+    private const array STOP_WORDS = [
+        'a', 'aby', 'albo', 'ale', 'bez', 'być', 'by', 'był', 'była', 'było', 'były', 'co', 'czy', 'dla', 'do',
+        'gdy', 'gdzie', 'go', 'i', 'ich', 'ile', 'im', 'jak', 'jaka', 'jaki', 'jakich', 'jakie', 'jakiego', 'jakiej',
+        'jego', 'jej', 'jest', 'kiedy', 'kto', 'która', 'ktora', 'które', 'ktore', 'który', 'ktory', 'lub', 'ma', 'mi',
+        'mnie', 'może', 'moze', 'można', 'mozna', 'na', 'nad', 'nie', 'o', 'od', 'oraz', 'po', 'pod', 'przez', 'przy',
+        'są', 'sa', 'się', 'sie', 'ta', 'tak', 'te', 'tego', 'tej', 'ten', 'to', 'tym', 'u', 'w', 'we', 'z', 'za', 'ze', 'że',
+    ];
+
+    public function __construct(
+        #[Autowire(service: 'ai.vectorizer.default')]
+        private VectorizerInterface $vectorizer,
+        private ChunkStore $chunks,
+    ) {
+    }
+
+    /**
+     * @return list<FoundChunk> od najtrafniejszego
+     */
+    public function __invoke(string $question): array
+    {
+        $terms = $this->terms($question);
+
+        $found = $this->fuse(
+            $this->chunks->findByVector($this->vectorizer->vectorize($question), self::CANDIDATES),
+            [] === $terms ? [] : $this->chunks->findByTerms($terms, self::CANDIDATES),
+        );
+
+        return array_map(static function (VectorDocumentInterface $chunk): FoundChunk {
+            $metadata = $chunk->getMetadata();
+
+            return new FoundChunk(
+                Uuid::fromString($metadata['document_id']),
+                $metadata['filename'],
+                $metadata['page'],
+                $metadata->getText(),
+            );
+        }, \array_slice($found, 0, self::LIMIT));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function terms(string $question): array
+    {
+        $words = array_map(
+            static fn (string $word): string => preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word),
+            preg_split('/\s+/u', mb_strtolower($question)),
+        );
+
+        return array_diff($words, self::STOP_WORDS, [''])
+                |> array_unique(...)
+                |> array_values(...);
+    }
+
+    /**
+     * Reciprocal Rank Fusion: łączy pozycje, bo odległość wektorowa i ts_rank mają różne skale.
+     *
+     * @param list<VectorDocumentInterface> $byVector
+     * @param list<VectorDocumentInterface> $byText
+     *
+     * @return list<VectorDocumentInterface>
+     */
+    private function fuse(array $byVector, array $byText): array
+    {
+        $scores = [];
+        $chunks = [];
+
+        foreach ([$byVector, $byText] as $ranking) {
+            foreach ($ranking as $position => $chunk) {
+                $id = $chunk->getId();
+                $scores[$id] = ($scores[$id] ?? 0) + 1 / (self::RRF_K + $position + 1);
+                $chunks[$id] = $chunk;
+            }
+        }
+
+        arsort($scores);
+
+        return array_map(static fn (string $id): VectorDocumentInterface => $chunks[$id], array_keys($scores));
+    }
+}

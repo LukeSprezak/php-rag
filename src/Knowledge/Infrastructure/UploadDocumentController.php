@@ -20,7 +20,7 @@ final class UploadDocumentController
     ) {
     }
 
-    #[Route('/documents', methods: [Request::POST_METHOD])]
+    #[Route('/documents', methods: [Request::METHOD_POST])]
     public function __invoke(Request $request): JsonResponse
     {
         $file = $request->files->get('file');

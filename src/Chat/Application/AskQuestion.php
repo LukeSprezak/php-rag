@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Chat\Application;
+
+use App\Knowledge\Application\FoundChunk;
+use App\Knowledge\Application\SearchChunks;
+use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
+use Symfony\AI\Platform\Message\Message;
+use Symfony\AI\Platform\Message\MessageBag;
+use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Uid\UuidV7;
+
+final readonly class AskQuestion
+{
+    private const int HISTORY_MESSAGES = 4;
+    private const string NOT_FOUND = 'Nie ma tego w dokumentach.';
+
+    // Tutaj, a nie w ai.yaml: bundle dokleja opcje do nazwy modelu, a katalog Ollamy (1.0.0-BETA1) ich nie rozpoznaje.
+    private const array MODEL_OPTIONS = ['num_ctx' => 4096, 'num_predict' => 500, 'temperature' => 0];
+
+    public function __construct(
+        private SearchChunks $searchChunks,
+        #[Autowire(service: 'ai.agent.chat')]
+        private AgentInterface $agent,
+        #[Autowire(service: 'ai.message_store.redis.conversations')]
+        private MessageStoreInterface $conversations,
+    ) {
+    }
+
+    public function __invoke(UuidV7 $chatId, string $question): Answer
+    {
+        $history = $this->conversations->load($chatId);
+        $chunks = ($this->searchChunks)($this->searchText($history, $question));
+
+        return new Answer($chunks, $this->answer($history, $chunks, $question));
+    }
+
+    /**
+     * Poprzednie pytanie daje kontekst dopytaniom w rodzaju „a kiedy trzeba ją zwrócić?”.
+     */
+    private function searchText(MessageBag $history, string $question): string
+    {
+        $previous = array_find(array_reverse($history->getMessages()), static fn ($message): bool => $message instanceof UserMessage);
+
+        return trim($previous?->asText().' '.$question);
+    }
+
+    /**
+     * @param list<FoundChunk> $chunks
+     *
+     * @return \Generator<string>
+     */
+    private function answer(MessageBag $history, array $chunks, string $question): \Generator
+    {
+        $answer = '';
+
+        if ([] === $chunks) {
+            yield $answer = self::NOT_FOUND;
+        } else {
+            $execution = $this->agent->call($this->prompt($history, $chunks, $question), ['stream' => true] + self::MODEL_OPTIONS);
+
+            foreach ($execution->asTextStream() as $delta) {
+                $answer .= $delta->getText();
+
+                yield $delta->getText();
+            }
+        }
+
+        // Bez fragmentów, żeby historia nie puchła, i dopiero po pełnej odpowiedzi.
+        $this->conversations->save($history->with(Message::ofUser($question))->with(Message::ofAssistant($answer)));
+    }
+
+    /**
+     * @param non-empty-list<FoundChunk> $chunks
+     */
+    private function prompt(MessageBag $history, array $chunks, string $question): MessageBag
+    {
+        $fragments = implode("\n\n", array_map(
+            static fn (FoundChunk $chunk): string => \sprintf("[%s, s. %d]\n%s", $chunk->filename, $chunk->page, $chunk->text),
+            $chunks,
+        ));
+
+        return new MessageBag(
+            ...\array_slice($history->getMessages(), -self::HISTORY_MESSAGES),
+            ...[Message::ofUser("Fragmenty dokumentów:\n\n$fragments\n\nPytanie: $question")],
+        );
+    }
+}
