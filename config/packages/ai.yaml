@@ -1,0 +1,23 @@
+ai:
+    platform:
+        ollama:
+            endpoint: '%env(OLLAMA_ENDPOINT)%'
+
+    store:
+        postgres:
+            chunks:
+                dbal_connection: 'doctrine.dbal.default_connection'
+                metric: cosine
+                lang: polish_simple
+                dimensions: 768
+
+    vectorizer:
+        default:
+            platform: 'ai.platform.ollama'
+            model: 'embeddinggemma-2:270m'
+
+    message_store:
+        redis:
+            conversations:
+                client: 'app.redis'
+                index_name: conversations

@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../schema.json
+messenger:
+    failure_transport: failed
+
+    transports:
+        async: '%env(MESSENGER_TRANSPORT_DSN)%'
+        failed: 'doctrine://default?queue_name=failed'
