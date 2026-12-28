@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Knowledge\Domain;
+
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Uid\Uuid;
+
+#[ORM\Entity]
+class Document
+{
+    #[ORM\Column(enumType: DocumentStatus::class)]
+    public private(set) DocumentStatus $status = DocumentStatus::Uploaded;
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    public private(set) ?string $failureReason = null;
+
+    public function __construct(
+        #[ORM\Id, ORM\Column(type: 'uuid')]
+        public private(set) Uuid $id,
+        #[ORM\Column]
+        public private(set) string $filename,
+        #[ORM\Column]
+        public private(set) \DateTimeImmutable $uploadedAt,
+    ) {
+    }
+
+    public function startProcessing(): void
+    {
+        $this->status = DocumentStatus::Processing;
+        $this->failureReason = null;
+    }
+
+    public function markReady(): void
+    {
+        $this->status = DocumentStatus::Ready;
+    }
+
+    public function markFailed(string $reason): void
+    {
+        $this->status = DocumentStatus::Failed;
+        $this->failureReason = $reason;
+    }
+}
