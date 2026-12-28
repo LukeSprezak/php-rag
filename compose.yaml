@@ -13,9 +13,9 @@ x-php: &php
     OLLAMA_ENDPOINT: http://ollama:11434
   volumes:
     - .:/app
-    # Anonimowe wolumeny: vendor i var pochodzą z obrazu, nie z hosta.
     - /app/vendor
     - /app/var
+    - documents:/data/documents
   depends_on:
     postgres:
       condition: service_healthy
@@ -33,7 +33,6 @@ services:
     depends_on:
       app:
         condition: service_started
-        # nginx rozwiązuje adres "app" tylko przy starcie
         restart: true
 
   app:
@@ -52,7 +51,6 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      # Przez TCP, bo tymczasowy serwer z fazy inicjalizacji słucha tylko na sockecie
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app", "-d", "app"]
       interval: 5s
       timeout: 3s
@@ -78,3 +76,4 @@ volumes:
   postgres_data:
   redis_data:
   ollama_data:
+  documents:

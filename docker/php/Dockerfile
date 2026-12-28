@@ -16,8 +16,8 @@ COPY composer.json composer.lock symfony.lock ./
 # dump-autoload generuje vendor/autoload_runtime.php, którego --no-scripts nie tworzy
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --no-scripts \
     && COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload \
-    && mkdir var \
-    && chown www-data:www-data var
+    && mkdir -p var /data/documents \
+    && chown www-data:www-data var /data/documents
 
 # FPM i bin/console działają jako ten sam użytkownik, więc oba mogą pisać do var/
 USER www-data
