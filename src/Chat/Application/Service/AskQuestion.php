@@ -19,7 +19,7 @@ use Symfony\Component\Uid\UuidV7;
 final readonly class AskQuestion
 {
     private const int HISTORY_MESSAGES = 4;
-    private const string NOT_FOUND = 'Nie ma tego w dokumentach.';
+    public const string NOT_FOUND = 'Nie ma tego w dokumentach.';
 
     // Not in ai.yaml: the bundle appends options to the model name, and the Ollama catalog (1.0.0-BETA1) rejects such a name.
     private const array MODEL_OPTIONS = ['num_ctx' => 4096, 'num_predict' => 500, 'temperature' => 0];

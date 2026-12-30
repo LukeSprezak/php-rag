@@ -1,0 +1,50 @@
+%PDF-1.4
+1 0 obj
+<</Type/Catalog/Pages 2 0 R>>
+endobj
+2 0 obj
+<</Type/Pages/Count 3/Kids[5 0 R 7 0 R 9 0 R]>>
+endobj
+3 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding<</Type/Encoding/BaseEncoding/WinAnsiEncoding/Differences[200 /aogonek /cacute /eogonek /lslash /nacute /oacute /sacute /zacute /zdotaccent /Lslash /Zdotaccent /Sacute]>>>>
+endobj
+4 0 obj
+<</Length 467>>stream
+BT /F1 10 Tf 40 780 Td 13 TL (Konwencje kodu zespoÀu ZamÕwienia. RozdziaÀ 1: styl i nazewnictwo.) Tj T* () Tj T* (Linia kodu mo–e mie… najwy–ej 132 znaki.) Tj T* (Metoda mo–e mie… najwy–ej 25 linii, nie licz»c komentarzy.) Tj T* (Wci cie to cztery spacje, tabulatory s» niedozwolone.) Tj T* (Nazwy klas i metod piszemy po angielsku, a komunikaty dla klienta po polsku.) Tj T* (SkrÕty w nazwach s» dozwolone tylko wtedy, gdy znajduj» si  w sÀowniku projektu.) Tj T* ET
+endstream
+endobj
+5 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 3 0 R>>>>>>
+endobj
+6 0 obj
+<</Length 450>>stream
+BT /F1 10 Tf 40 780 Td 13 TL (Konwencje kodu zespoÀu ZamÕwienia. RozdziaÀ 2: przegl»d kodu.) Tj T* () Tj T* (Pull request mo–e zawiera… najwy–ej 380 zmienionych linii.) Tj T* (Wi ksze zmiany trzeba podzieli… na kilka mniejszych.) Tj T* (Ka–dy pull request wymaga dwÕch akceptacji, w tym jednej od opiekuna moduÀu.) Tj T* (Pierwsza recenzja powinna pojawi… si  w ci»gu 6 godzin roboczych.) Tj T* (Zmiany scala autor, a nie osoba recenzuj»ca.) Tj T* ET
+endstream
+endobj
+7 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 6 0 R/Resources<</Font<</F1 3 0 R>>>>>>
+endobj
+8 0 obj
+<</Length 370>>stream
+BT /F1 10 Tf 40 780 Td 13 TL (Konwencje kodu zespoÀu ZamÕwienia. RozdziaÀ 3: testy.) Tj T* () Tj T* (Wymagane pokrycie kodu testami wynosi 74 procent.) Tj T* (Testy integracyjne uruchamiamy na bazie PostgreSQL, a nie na SQLite.) Tj T* (Pomini ty test musi mie… w opisie numer zgÀoszenia.) Tj T* (CaÀy zestaw testÕw jednostkowych musi zakoÃczy… si  w 90 sekund.) Tj T* ET
+endstream
+endobj
+9 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 8 0 R/Resources<</Font<</F1 3 0 R>>>>>>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000054 00000 n 
+0000000117 00000 n 
+0000000359 00000 n 
+0000000874 00000 n 
+0000000986 00000 n 
+0000001484 00000 n 
+0000001596 00000 n 
+0000002014 00000 n 
+trailer<</Size 10/Root 1 0 R>>
+startxref
+2126
+%%EOF

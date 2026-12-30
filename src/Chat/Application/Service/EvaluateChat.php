@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Chat\Application\Service;
+
+use App\Chat\Application\Dto\EvaluationCaseDto;
+use App\Chat\Application\Dto\EvaluationResultDto;
+use App\Knowledge\Application\Dto\FoundChunkDto;
+use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
+use Symfony\Component\Uid\UuidV7;
+
+final readonly class EvaluateChat
+{
+    private const string MARKDOWN_OR_CITATION = '/[*`§\[]|^#|\.pdf|\bs\. ?\d/mu';
+
+    public function __construct(
+        private AskQuestion $askQuestion,
+        private MessageStoreInterface $conversations,
+    ) {
+    }
+
+    /**
+     * @param list<EvaluationCaseDto> $cases
+     *
+     * @return iterable<EvaluationResultDto>
+     */
+    public function __invoke(array $cases): iterable
+    {
+        foreach ($cases as $case) {
+            $chatId = new UuidV7();
+
+            for ($turn = $case; null !== $turn; $turn = $turn->followUp) {
+                yield $this->evaluate($chatId, $turn);
+            }
+
+            $this->conversations->delete($chatId);
+        }
+    }
+
+    private function evaluate(UuidV7 $chatId, EvaluationCaseDto $case): EvaluationResultDto
+    {
+        $start = microtime(true);
+        $answer = ($this->askQuestion)($chatId, $case->question);
+        $text = trim(implode('', iterator_to_array($answer->text, false)));
+
+        return new EvaluationResultDto(
+            $case->question,
+            null === $case->source ? null : array_any(
+                $answer->sources,
+                static fn (FoundChunkDto $chunk): bool => $chunk->filename.':'.$chunk->page === $case->source,
+            ),
+            [] === $case->answers ? AskQuestion::NOT_FOUND === $text : array_any(
+                $case->answers,
+                static fn (string $expected): bool => str_contains(mb_strtolower($text), mb_strtolower($expected)),
+            ),
+            1 !== preg_match(self::MARKDOWN_OR_CITATION, $text),
+            $text,
+            microtime(true) - $start,
+        );
+    }
+}

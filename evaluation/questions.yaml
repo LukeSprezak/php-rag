@@ -1,0 +1,81 @@
+# "source" is the expected file and page. The answer must contain at least one of the "answer" texts.
+# A question without them must be refused. "follow_up" is asked in the same conversation.
+
+- question: 'Ile znaków może mieć linia kodu?'
+  source: 'konwencje-kodu.pdf:1'
+  answer: ['132']
+
+- question: 'Ile zmienionych linii może mieć pull request?'
+  source: 'konwencje-kodu.pdf:2'
+  answer: ['380']
+  follow_up:
+      question: 'A ile akceptacji potrzebuje?'
+      source: 'konwencje-kodu.pdf:2'
+      answer: ['dwie', 'dwóch', '2 akceptacj']
+
+- question: 'Jakie pokrycie testami jest wymagane?'
+  source: 'konwencje-kodu.pdf:3'
+  answer: ['74']
+
+- question: 'Jakiej bazy danych używamy w testach integracyjnych?'
+  source: 'konwencje-kodu.pdf:3'
+  answer: ['PostgreSQL']
+
+- question: 'W jakie dni wdrażamy na produkcję?'
+  source: 'wdrozenia.pdf:1'
+  answer: ['wtorki i czwartki', 'wtorki i w czwartki', 'wtorek i czwartek', 'wtorki oraz czwartki']
+
+- question: 'Przy jakim odsetku błędów wycofujemy wdrożenie?'
+  source: 'wdrozenia.pdf:2'
+  answer: ['3 procent', '3%', '3 %']
+  follow_up:
+      question: 'A jakim poleceniem to zrobić?'
+      source: 'wdrozenia.pdf:2'
+      answer: ['make rollback']
+
+- question: 'Ile czasu ma osoba dyżurująca na reakcję na alarm krytyczny?'
+  source: 'wdrozenia.pdf:3'
+  answer: ['12 minut']
+
+- question: 'Jak długo ważny jest token dostępu do API?'
+  source: 'api-zamowien.pdf:1'
+  answer: ['45 minut']
+  follow_up:
+      question: 'A w jakim nagłówku go wysłać?'
+      source: 'api-zamowien.pdf:1'
+      answer: ['X-Zamowienia-Token']
+
+- question: 'Ile żądań na minutę może wysłać zwykły klient?'
+  source: 'api-zamowien.pdf:2'
+  answer: ['240']
+
+- question: 'Ile razy ponawiamy nieudany webhook?'
+  source: 'api-zamowien.pdf:3'
+  answer: ['5 razy', 'pięć razy', 'pięciokrotnie']
+
+- question: 'Jakiej wersji Javy używamy?'
+
+- question: 'Kto wygrał mundial w 2018 roku?'
+
+# Different words than in the documents.
+- question: 'Czy mogę wypuścić nową wersję w piątek?'
+  source: 'wdrozenia.pdf:1'
+  answer: ['zabronion', 'nie można', 'nie możesz', 'nie wolno']
+
+- question: 'Jak szybko koledzy powinni sprawdzić mój kod?'
+  source: 'konwencje-kodu.pdf:2'
+  answer: ['6 godzin', 'sześciu godzin']
+
+- question: 'Co muszę dopisać, gdy wyłączam test?'
+  source: 'konwencje-kodu.pdf:3'
+  answer: ['numer zgłoszenia']
+
+# A similar value stands next to the correct one.
+- question: 'Ile zapytań na minutę może wysłać partner?'
+  source: 'api-zamowien.pdf:2'
+  answer: ['900']
+
+# Close to the topic, but not in the documents.
+- question: 'Jak zgłosić urlop?'
+
+- question: 'Jak zainstalować Dockera na swoim komputerze?'

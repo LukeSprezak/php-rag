@@ -61,10 +61,10 @@ final readonly class SearchChunks
      */
     private function terms(string $question): array
     {
-        $words = array_map(
-            static fn (string $word): string => preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word),
-            preg_split('/\s+/u', mb_strtolower($question)),
-        );
+        $words = $question
+                |> mb_strtolower(...)
+                |> (static fn($x) => preg_split('/\s+/u', $x))
+                |> (static fn($x) => array_map(static fn(string $word): string => preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word), $x,));
 
         return array_diff($words, self::STOP_WORDS, [''])
                 |> array_unique(...)

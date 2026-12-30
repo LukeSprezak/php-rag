@@ -1,0 +1,50 @@
+%PDF-1.4
+1 0 obj
+<</Type/Catalog/Pages 2 0 R>>
+endobj
+2 0 obj
+<</Type/Pages/Count 3/Kids[5 0 R 7 0 R 9 0 R]>>
+endobj
+3 0 obj
+<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding<</Type/Encoding/BaseEncoding/WinAnsiEncoding/Differences[200 /aogonek /cacute /eogonek /lslash /nacute /oacute /sacute /zacute /zdotaccent /Lslash /Zdotaccent /Sacute]>>>>
+endobj
+4 0 obj
+<</Length 324>>stream
+BT /F1 10 Tf 40 780 Td 13 TL (Dokumentacja API ZamÍwieÌ. RozdziaË 1: uwierzytelnianie.) Tj T* () Tj T* (Token dostÊpu wysyËamy w nagËÍwku X-Zamowienia-Token.) Tj T* (Token dostÊpu jest waĞny 45 minut.) Tj T* (Token odÎwieĞania jest waĞny 18 dni i moĞna go uĞyÉ tylko raz.) Tj T* (ÒÈdanie bez tokenu zwraca kod 401.) Tj T* ET
+endstream
+endobj
+5 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 3 0 R>>>>>>
+endobj
+6 0 obj
+<</Length 335>>stream
+BT /F1 10 Tf 40 780 Td 13 TL (Dokumentacja API ZamÍwieÌ. RozdziaË 2: limity.) Tj T* () Tj T* (ZwykËy klient moĞe wysËaÉ 240 ĞÈdaÌ na minutÊ.) Tj T* (Partner moĞe wysËaÉ 900 ĞÈdaÌ na minutÊ.) Tj T* (Po przekroczeniu limitu API zwraca kod 429 i nagËÍwek Retry-After.) Tj T* (Lista zamÍwieÌ zwraca najwyĞej 80 pozycji na stronÊ.) Tj T* ET
+endstream
+endobj
+7 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 6 0 R/Resources<</Font<</F1 3 0 R>>>>>>
+endobj
+8 0 obj
+<</Length 384>>stream
+BT /F1 10 Tf 40 780 Td 13 TL (Dokumentacja API ZamÍwieÌ. RozdziaË 3: webhooki.) Tj T* () Tj T* (Zmiana statusu zamÍwienia wysyËa webhook na adres podany przez klienta.) Tj T* (Nieudany webhook ponawiamy 5 razy, co 11 minut.) Tj T* (Podpis webhooka znajduje siÊ w nagËÍwku X-Podpis i uĞywa algorytmu HMAC SHA-256.) Tj T* (Klient musi odpowiedzieÉ na webhook w ciÈgu 4 sekund.) Tj T* ET
+endstream
+endobj
+9 0 obj
+<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 8 0 R/Resources<</Font<</F1 3 0 R>>>>>>
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000054 00000 n 
+0000000117 00000 n 
+0000000359 00000 n 
+0000000731 00000 n 
+0000000843 00000 n 
+0000001226 00000 n 
+0000001338 00000 n 
+0000001770 00000 n 
+trailer<</Size 10/Root 1 0 R>>
+startxref
+1882
+%%EOF
