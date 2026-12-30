@@ -12,4 +12,5 @@
 ###< symfony/framework-bundle ###
 .idea/
 /.env
+/.env.dev
 .playwright-mcp
