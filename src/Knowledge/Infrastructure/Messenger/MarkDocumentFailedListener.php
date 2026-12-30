@@ -35,7 +35,7 @@ final readonly class MarkDocumentFailedListener
             return;
         }
 
-        $document->markFailed('Błąd przetwarzania, spróbuj ponownie później.');
+        $document->markFailed('Processing failed, please try again later.');
         $this->documents->save($document);
     }
 }

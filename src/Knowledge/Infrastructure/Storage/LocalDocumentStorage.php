@@ -15,13 +15,13 @@ final class LocalDocumentStorage implements DocumentStorage
     #[\Override]
     public function store(Uuid $id, string $sourcePath): void
     {
-        (new Filesystem())->rename($sourcePath, $this->path($id));
+        new Filesystem()->rename($sourcePath, $this->path($id));
     }
 
     #[\Override]
     public function remove(Uuid $id): void
     {
-        (new Filesystem())->remove($this->path($id));
+        new Filesystem()->remove($this->path($id));
     }
 
     #[\Override]

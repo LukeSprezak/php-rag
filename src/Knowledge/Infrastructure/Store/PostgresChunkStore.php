@@ -6,6 +6,7 @@ namespace App\Knowledge\Infrastructure\Store;
 
 use App\Knowledge\Application\Service\ChunkStore;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Query\TextQuery;
@@ -30,6 +31,9 @@ final readonly class PostgresChunkStore implements ChunkStore
         $this->store->add($chunks);
     }
 
+    /**
+     * @throws Exception
+     */
     #[\Override]
     public function remove(Uuid $documentId): void
     {

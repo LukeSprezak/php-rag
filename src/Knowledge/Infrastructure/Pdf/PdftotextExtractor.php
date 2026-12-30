@@ -19,11 +19,11 @@ final class PdftotextExtractor implements PdfTextExtractor
         try {
             $process->run();
         } catch (ProcessTimedOutException $exception) {
-            throw new PdfExtractionFailedException('Odczyt PDF przekroczył limit czasu.', previous: $exception);
+            throw new PdfExtractionFailedException('Reading the PDF timed out.', previous: $exception);
         }
 
         if (!$process->isSuccessful()) {
-            throw new PdfExtractionFailedException('Nie udało się odczytać PDF.', previous: new \RuntimeException(trim($process->getErrorOutput())));
+            throw new PdfExtractionFailedException('The PDF could not be read.', previous: new \RuntimeException(trim($process->getErrorOutput())));
         }
 
         $pages = [];
@@ -36,7 +36,7 @@ final class PdftotextExtractor implements PdfTextExtractor
         }
 
         if ([] === $pages) {
-            throw new PdfExtractionFailedException('PDF nie zawiera tekstu (prawdopodobnie skan).');
+            throw new PdfExtractionFailedException('The PDF contains no text (it is probably a scan).');
         }
 
         return $pages;

@@ -8,6 +8,7 @@ use App\Knowledge\Application\UseCase\Command\IndexDocument\IndexDocumentCommand
 use App\Knowledge\Domain\Exception\DocumentNotFoundException;
 use App\Knowledge\Domain\Repository\DocumentRepositoryInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\Exception\ExceptionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 #[AsMessageHandler]
@@ -20,7 +21,7 @@ final readonly class ReindexDocumentCommandHandler
     }
 
     /**
-     * @throws DocumentNotFoundException
+     * @throws DocumentNotFoundException|ExceptionInterface
      */
     public function __invoke(ReindexDocumentCommand $command): void
     {
