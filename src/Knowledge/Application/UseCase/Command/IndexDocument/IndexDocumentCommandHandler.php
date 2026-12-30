@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Knowledge\Application;
+namespace App\Knowledge\Application\UseCase\Command\IndexDocument;
 
-use App\Knowledge\Domain\Document;
+use App\Knowledge\Application\Service\ChunkStore;
 use App\Knowledge\Domain\Exception\PdfExtractionFailedException;
+use App\Knowledge\Domain\Model\Document;
+use App\Knowledge\Domain\Repository\DocumentRepositoryInterface;
+use App\Knowledge\Domain\Service\DocumentStorage;
 use App\Knowledge\Domain\Service\PdfTextExtractor;
-use App\Knowledge\Infrastructure\ChunkStore;
-use App\Knowledge\Infrastructure\PdfStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Store\Document\Metadata;
@@ -21,7 +22,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Uid\Uuid;
 
 #[AsMessageHandler]
-final readonly class IndexDocumentHandler
+final readonly class IndexDocumentCommandHandler
 {
     private const int CHUNK_SIZE = 1000;
     private const int CHUNK_OVERLAP = 200;
@@ -29,7 +30,8 @@ final readonly class IndexDocumentHandler
 
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private PdfStorage $storage,
+        private DocumentRepositoryInterface $documents,
+        private DocumentStorage $storage,
         private PdfTextExtractor $extractor,
         #[Autowire(service: 'ai.vectorizer.default')]
         private VectorizerInterface $vectorizer,
@@ -38,26 +40,26 @@ final readonly class IndexDocumentHandler
     ) {
     }
 
-    public function __invoke(IndexDocument $message): void
+    public function __invoke(IndexDocumentCommand $command): void
     {
-        $document = $this->entityManager->find(Document::class, $message->documentId);
+        $document = $this->documents->find($command->documentId);
 
         if (null === $document) {
-            $this->logger->warning('Document to index not found', ['document_id' => $message->documentId->toRfc4122()]);
+            $this->logger->warning('Document to index not found', ['document_id' => $command->documentId->toRfc4122()]);
 
             return;
         }
 
         $document->startProcessing();
-        $this->entityManager->flush();
+        $this->documents->save($document);
 
         try {
             $pages = $this->extractor->extract($this->storage->path($document->id));
         } catch (PdfExtractionFailedException $exception) {
             $document->markFailed($exception->getMessage());
-            $this->entityManager->flush();
+            $this->documents->save($document);
 
-            $this->logger->warning('PDF extraction failed', ['document_id' => $document->id->toRfc4122(), 'reason' => $exception->getMessage()]);
+            $this->logger->error('PDF extraction failed: '.($exception->getPrevious() ?? $exception)->getMessage(), ['document_id' => $document->id->toRfc4122()]);
 
             return;
         }
@@ -67,6 +69,7 @@ final readonly class IndexDocumentHandler
         $this->entityManager->wrapInTransaction(function () use ($document, $chunks): void {
             $this->chunks->replace($document->id, $chunks);
             $document->markReady();
+            $this->documents->save($document);
         });
     }
 

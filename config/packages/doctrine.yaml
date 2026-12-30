@@ -17,8 +17,8 @@ doctrine:
         auto_mapping: true
         mappings:
             Knowledge:
-                dir: '%kernel.project_dir%/src/Knowledge/Domain'
-                prefix: 'App\Knowledge\Domain'
+                dir: '%kernel.project_dir%/src/Knowledge/Domain/Model'
+                prefix: 'App\Knowledge\Domain\Model'
 
 when@test:
     doctrine:

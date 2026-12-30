@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Knowledge\Infrastructure;
+namespace App\Knowledge\Infrastructure\Store;
 
+use App\Knowledge\Application\Service\ChunkStore;
 use Doctrine\DBAL\Connection;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
@@ -13,7 +14,7 @@ use Symfony\AI\Store\StoreInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\Uuid;
 
-final readonly class ChunkStore
+final readonly class PostgresChunkStore implements ChunkStore
 {
     public function __construct(
         private Connection $connection,
@@ -22,12 +23,10 @@ final readonly class ChunkStore
     ) {
     }
 
-    /**
-     * @param list<VectorDocumentInterface> $chunks
-     */
+    #[\Override]
     public function replace(Uuid $documentId, array $chunks): void
     {
-        // Store z Symfony AI usuwa tylko po id chunka.
+        // The Symfony AI store can only remove chunks by chunk id.
         $this->connection->executeStatement(
             "DELETE FROM chunks WHERE metadata->>'document_id' = :documentId",
             ['documentId' => $documentId->toRfc4122()],
@@ -36,19 +35,13 @@ final readonly class ChunkStore
         $this->store->add($chunks);
     }
 
-    /**
-     * @return list<VectorDocumentInterface>
-     */
+    #[\Override]
     public function findByVector(Vector $vector, int $limit): array
     {
         return iterator_to_array($this->store->query(new VectorQuery($vector), ['limit' => $limit]), false);
     }
 
-    /**
-     * @param non-empty-list<string> $terms łączone przez OR
-     *
-     * @return list<VectorDocumentInterface>
-     */
+    #[\Override]
     public function findByTerms(array $terms, int $limit): array
     {
         return iterator_to_array($this->store->query(new TextQuery($terms), ['limit' => $limit]), false);

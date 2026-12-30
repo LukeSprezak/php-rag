@@ -2,48 +2,33 @@
 
 declare(strict_types=1);
 
-namespace App\Chat\Infrastructure;
+namespace App\Chat\UI\Http;
 
-use App\Chat\Application\Answer;
-use App\Chat\Application\AskQuestion;
-use App\Knowledge\Application\FoundChunk;
+use App\Chat\Application\Dto\AnswerDto;
+use App\Knowledge\Application\Dto\FoundChunkDto;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\EventStreamResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\ServerEvent;
-use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
-use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Routing\Requirement\Requirement;
-use Symfony\Component\Uid\UuidV7;
 
-final class AskQuestionController
+final readonly class AnswerEventStream
 {
     public function __construct(
-        private AskQuestion $askQuestion,
-        private LoggerInterface $logger,
+        private LoggerInterface $logger
     ) {
     }
 
-    #[Route('/chats/{id}/messages', requirements: ['id' => Requirement::UUID_V7], methods: [Request::METHOD_POST])]
-    public function __invoke(UuidV7 $id, Request $request): EventStreamResponse
+    public function response(AnswerDto $answer): EventStreamResponse
     {
-        $question = trim($request->getPayload()->getString('question'));
-
-        if ('' === $question || mb_strlen($question) > 1000) {
-            throw new UnprocessableEntityHttpException('Pytanie musi mieć od 1 do 1000 znaków.');
-        }
-
-        $answer = ($this->askQuestion)($id, $question);
-
         return new EventStreamResponse(fn (): \Generator => $this->events($answer));
     }
 
     /**
      * @return \Generator<ServerEvent>
+     * @throws \JsonException
      */
-    private function events(Answer $answer): \Generator
+    private function events(AnswerDto $answer): \Generator
     {
-        yield $this->event('sources', array_map(static fn (FoundChunk $chunk): array => [
+        yield $this->event('sources', array_map(static fn (FoundChunkDto $chunk): array => [
             'document_id' => $chunk->documentId->toRfc4122(),
             'filename' => $chunk->filename,
             'page' => $chunk->page,
@@ -66,6 +51,7 @@ final class AskQuestionController
 
     /**
      * @param array<mixed> $data
+     * @throws \JsonException
      */
     private function event(string $type, array $data): ServerEvent
     {

@@ -23,12 +23,12 @@ final class PdftotextExtractor implements PdfTextExtractor
         }
 
         if (!$process->isSuccessful()) {
-            throw new PdfExtractionFailedException('Nie udało się odczytać PDF: '.trim($process->getErrorOutput()));
+            throw new PdfExtractionFailedException('Nie udało się odczytać PDF.', previous: new \RuntimeException(trim($process->getErrorOutput())));
         }
 
         $pages = [];
 
-        // JSONB w PostgreSQL nie przyjmuje znaku NUL, który trafia się w tekście z PDF.
+        // PostgreSQL JSONB rejects the NUL character, which can occur in text extracted from a PDF.
         foreach (explode("\f", str_replace("\0", '', $process->getOutput())) as $index => $text) {
             if ('' !== $text = trim($text)) {
                 $pages[$index + 1] = $text;

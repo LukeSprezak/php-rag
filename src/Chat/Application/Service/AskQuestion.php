@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Chat\Application;
+namespace App\Chat\Application\Service;
 
-use App\Knowledge\Application\FoundChunk;
-use App\Knowledge\Application\SearchChunks;
+use App\Chat\Application\Dto\AnswerDto;
+use App\Knowledge\Application\Dto\FoundChunkDto;
+use App\Knowledge\Application\Service\SearchChunks;
 use Symfony\AI\Agent\AgentInterface;
+use Symfony\AI\Agent\Exception\ExceptionInterface;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
@@ -19,7 +21,7 @@ final readonly class AskQuestion
     private const int HISTORY_MESSAGES = 4;
     private const string NOT_FOUND = 'Nie ma tego w dokumentach.';
 
-    // Tutaj, a nie w ai.yaml: bundle dokleja opcje do nazwy modelu, a katalog Ollamy (1.0.0-BETA1) ich nie rozpoznaje.
+    // Not in ai.yaml: the bundle appends options to the model name, and the Ollama catalog (1.0.0-BETA1) rejects such a name.
     private const array MODEL_OPTIONS = ['num_ctx' => 4096, 'num_predict' => 500, 'temperature' => 0];
 
     public function __construct(
@@ -31,28 +33,33 @@ final readonly class AskQuestion
     ) {
     }
 
-    public function __invoke(UuidV7 $chatId, string $question): Answer
+    public function __invoke(UuidV7 $chatId, string $question): AnswerDto
     {
         $history = $this->conversations->load($chatId);
         $chunks = ($this->searchChunks)($this->searchText($history, $question));
 
-        return new Answer($chunks, $this->answer($history, $chunks, $question));
+        return new AnswerDto($chunks, $this->answer($history, $chunks, $question));
     }
 
     /**
-     * Poprzednie pytanie daje kontekst dopytaniom w rodzaju „a kiedy trzeba ją zwrócić?”.
+     * The previous question gives context to follow-up questions such as "and when must it be returned?".
      */
     private function searchText(MessageBag $history, string $question): string
     {
-        $previous = array_find(array_reverse($history->getMessages()), static fn ($message): bool => $message instanceof UserMessage);
+        $previous = $history->getMessages()
+                |> array_reverse(...)
+                |> (static fn($x) => array_find($x, static fn($message): bool => $message instanceof UserMessage));
 
         return trim($previous?->asText().' '.$question);
     }
 
     /**
-     * @param list<FoundChunk> $chunks
-     *
+     * @param MessageBag $history
+     * @param list<FoundChunkDto> $chunks
+     * @param string $question
      * @return \Generator<string>
+     * @throws ExceptionInterface
+     * @throws \Symfony\AI\Platform\Exception\ExceptionInterface
      */
     private function answer(MessageBag $history, array $chunks, string $question): \Generator
     {
@@ -70,17 +77,18 @@ final readonly class AskQuestion
             }
         }
 
-        // Bez fragmentów, żeby historia nie puchła, i dopiero po pełnej odpowiedzi.
-        $this->conversations->save($history->with(Message::ofUser($question))->with(Message::ofAssistant($answer)));
+        // Saved without the chunks to keep the history short, and only after the full answer.
+        $this->conversations
+            ->save($history->with(Message::ofUser($question))->with(Message::ofAssistant($answer)));
     }
 
     /**
-     * @param non-empty-list<FoundChunk> $chunks
+     * @param non-empty-list<FoundChunkDto> $chunks
      */
     private function prompt(MessageBag $history, array $chunks, string $question): MessageBag
     {
         $fragments = implode("\n\n", array_map(
-            static fn (FoundChunk $chunk): string => \sprintf("[%s, s. %d]\n%s", $chunk->filename, $chunk->page, $chunk->text),
+            static fn (FoundChunkDto $chunk): string => \sprintf("[%s, s. %d]\n%s", $chunk->filename, $chunk->page, $chunk->text),
             $chunks,
         ));
 

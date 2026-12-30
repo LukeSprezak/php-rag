@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Knowledge\Domain;
+namespace App\Knowledge\Domain\Model;
 
+use App\Knowledge\Domain\Enum\DocumentStatus;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Uid\Uuid;
 
@@ -18,11 +19,11 @@ class Document
 
     public function __construct(
         #[ORM\Id, ORM\Column(type: 'uuid')]
-        public private(set) Uuid $id,
+        private(set) Uuid $id,
         #[ORM\Column]
-        public private(set) string $filename,
+        private(set) string $filename,
         #[ORM\Column]
-        public private(set) \DateTimeImmutable $uploadedAt,
+        private(set) \DateTimeImmutable $uploadedAt,
     ) {
     }
 

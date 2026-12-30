@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Knowledge\Domain;
+namespace App\Knowledge\Domain\Enum;
 
 enum DocumentStatus: string
 {

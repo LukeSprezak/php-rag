@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Knowledge\Application;
+namespace App\Knowledge\Application\Service;
 
-use App\Knowledge\Infrastructure\ChunkStore;
+use App\Knowledge\Application\Dto\FoundChunkDto;
 use Symfony\AI\Store\Document\VectorDocumentInterface;
 use Symfony\AI\Store\Document\VectorizerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,7 +16,7 @@ final readonly class SearchChunks
     private const int CANDIDATES = 20;
     private const int RRF_K = 60;
 
-    // ts_rank nie zna częstości słów, więc bez tej listy „jest” ważyłoby tyle co „wypowiedzenia”.
+    // ts_rank ignores word frequency, so without this list "jest" would weigh as much as "wypowiedzenia".
     private const array STOP_WORDS = [
         'a', 'aby', 'albo', 'ale', 'bez', 'być', 'by', 'był', 'była', 'było', 'były', 'co', 'czy', 'dla', 'do',
         'gdy', 'gdzie', 'go', 'i', 'ich', 'ile', 'im', 'jak', 'jaka', 'jaki', 'jakich', 'jakie', 'jakiego', 'jakiej',
@@ -33,7 +33,7 @@ final readonly class SearchChunks
     }
 
     /**
-     * @return list<FoundChunk> od najtrafniejszego
+     * @return list<FoundChunkDto> most relevant first
      */
     public function __invoke(string $question): array
     {
@@ -44,10 +44,10 @@ final readonly class SearchChunks
             [] === $terms ? [] : $this->chunks->findByTerms($terms, self::CANDIDATES),
         );
 
-        return array_map(static function (VectorDocumentInterface $chunk): FoundChunk {
+        return array_map(static function (VectorDocumentInterface $chunk): FoundChunkDto {
             $metadata = $chunk->getMetadata();
 
-            return new FoundChunk(
+            return new FoundChunkDto(
                 Uuid::fromString($metadata['document_id']),
                 $metadata['filename'],
                 $metadata['page'],
@@ -72,7 +72,7 @@ final readonly class SearchChunks
     }
 
     /**
-     * Reciprocal Rank Fusion: łączy pozycje, bo odległość wektorowa i ts_rank mają różne skale.
+     * Reciprocal Rank Fusion: combines ranks, because vector distance and ts_rank use different scales.
      *
      * @param list<VectorDocumentInterface> $byVector
      * @param list<VectorDocumentInterface> $byText

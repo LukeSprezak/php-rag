@@ -13,11 +13,11 @@ COPY docker/php/fpm.conf /usr/local/etc/php-fpm.d/zz-app.conf
 WORKDIR /app
 
 COPY composer.json composer.lock symfony.lock ./
-# dump-autoload generuje vendor/autoload_runtime.php, którego --no-scripts nie tworzy
+# dump-autoload generates vendor/autoload_runtime.php, which --no-scripts does not create
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-interaction --no-scripts \
     && COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload \
     && mkdir -p var /data/documents \
     && chown www-data:www-data var /data/documents
 
-# FPM i bin/console działają jako ten sam użytkownik, więc oba mogą pisać do var/
+# FPM and bin/console run as the same user, so both can write to var/
 USER www-data

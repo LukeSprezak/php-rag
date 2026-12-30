@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Knowledge\Domain\Exception;
 
 /**
- * Trwały problem z plikiem: ponowienie dałoby ten sam wynik.
+ * Permanent problem with the file: a retry would give the same result.
  */
 final class PdfExtractionFailedException extends \RuntimeException
 {
