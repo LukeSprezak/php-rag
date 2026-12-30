@@ -15,6 +15,8 @@ interface ChunkStore
      */
     public function replace(Uuid $documentId, array $chunks): void;
 
+    public function remove(Uuid $documentId): void;
+
     /**
      * @return list<VectorDocumentInterface>
      */

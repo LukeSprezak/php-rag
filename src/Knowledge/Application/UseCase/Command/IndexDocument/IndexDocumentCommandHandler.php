@@ -66,7 +66,14 @@ final readonly class IndexDocumentCommandHandler
 
         $chunks = $this->embed($document, $pages);
 
-        $this->entityManager->wrapInTransaction(function () use ($document, $chunks): void {
+        $this->entityManager->wrapInTransaction(function () use ($command, $chunks): void {
+            $document = $this->documents->findForUpdate($command->documentId);
+
+            // Deleted while it was being indexed.
+            if (null === $document) {
+                return;
+            }
+
             $this->chunks->replace($document->id, $chunks);
             $document->markReady();
             $this->documents->save($document);

@@ -2,6 +2,10 @@
 messenger:
     failure_transport: failed
 
+    buses:
+        messenger.bus.default:
+            unwrap_exceptions: true
+
     transports:
         async: '%env(MESSENGER_TRANSPORT_DSN)%'
         failed: 'doctrine://default?queue_name=failed'

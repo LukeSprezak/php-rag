@@ -13,8 +13,9 @@ use Symfony\Component\Routing\Attribute\Route;
 #[AsController]
 final readonly class ListDocumentsController
 {
-    public function __construct(private DocumentReader $documentReader)
-    {
+    public function __construct(
+        private DocumentReader $documentReader,
+    ) {
     }
 
     #[Route('/documents', methods: [Request::METHOD_GET])]

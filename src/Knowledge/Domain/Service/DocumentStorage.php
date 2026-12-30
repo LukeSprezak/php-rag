@@ -10,5 +10,7 @@ interface DocumentStorage
 {
     public function store(Uuid $id, string $sourcePath): void;
 
+    public function remove(Uuid $id): void;
+
     public function path(Uuid $id): string;
 }

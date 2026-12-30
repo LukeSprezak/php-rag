@@ -30,6 +30,11 @@ final readonly class MarkDocumentFailedListener
         $this->doctrine->resetManager();
 
         $document = $this->documents->find($message->documentId);
+
+        if (null === $document) {
+            return;
+        }
+
         $document->markFailed('Błąd przetwarzania, spróbuj ponownie później.');
         $this->documents->save($document);
     }

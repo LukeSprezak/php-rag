@@ -27,6 +27,12 @@ class Document
     ) {
     }
 
+    public function requeue(): void
+    {
+        $this->status = DocumentStatus::Uploaded;
+        $this->failureReason = null;
+    }
+
     public function startProcessing(): void
     {
         $this->status = DocumentStatus::Processing;

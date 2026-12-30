@@ -19,6 +19,12 @@ final class LocalDocumentStorage implements DocumentStorage
     }
 
     #[\Override]
+    public function remove(Uuid $id): void
+    {
+        (new Filesystem())->remove($this->path($id));
+    }
+
+    #[\Override]
     public function path(Uuid $id): string
     {
         return self::DIRECTORY.'/'.$id.'.pdf';

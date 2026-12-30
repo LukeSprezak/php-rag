@@ -26,13 +26,18 @@ final readonly class PostgresChunkStore implements ChunkStore
     #[\Override]
     public function replace(Uuid $documentId, array $chunks): void
     {
+        $this->remove($documentId);
+        $this->store->add($chunks);
+    }
+
+    #[\Override]
+    public function remove(Uuid $documentId): void
+    {
         // The Symfony AI store can only remove chunks by chunk id.
         $this->connection->executeStatement(
             "DELETE FROM chunks WHERE metadata->>'document_id' = :documentId",
             ['documentId' => $documentId->toRfc4122()],
         );
-
-        $this->store->add($chunks);
     }
 
     #[\Override]
