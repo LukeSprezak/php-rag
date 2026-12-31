@@ -36,14 +36,13 @@ final readonly class AskQuestion
     ) {
     }
 
-    public function __invoke(UuidV7 $chatId, string $question): AnswerDto
+    public function __invoke(UuidV7 $chatId, string $question, AnswerMeasurement $measurement): AnswerDto
     {
-        $measurement = new AnswerMeasurement();
         $history = $this->conversations->load($chatId);
         $chunks = ($this->searchChunks)($this->searchText($history, $question));
         $measurement->searchFinished();
 
-        return new AnswerDto($chunks, $this->answer($history, $chunks, $question, $measurement), $measurement);
+        return new AnswerDto($chunks, $this->answer($history, $chunks, $question, $measurement));
     }
 
     /**

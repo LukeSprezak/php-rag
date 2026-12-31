@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Chat\Application\Service;
 
+use App\Chat\Application\Dto\AnswerMeasurement;
 use App\Chat\Application\Dto\EvaluationCaseDto;
 use App\Chat\Application\Dto\EvaluationResultDto;
 use App\Knowledge\Application\Dto\FoundChunkDto;
@@ -41,7 +42,7 @@ final readonly class EvaluateChat
     private function evaluate(UuidV7 $chatId, EvaluationCaseDto $case): EvaluationResultDto
     {
         $start = microtime(true);
-        $answer = ($this->askQuestion)($chatId, $case->question);
+        $answer = ($this->askQuestion)($chatId, $case->question, new AnswerMeasurement());
         $text = trim(implode('', iterator_to_array($answer->text, false)));
 
         return new EvaluationResultDto(

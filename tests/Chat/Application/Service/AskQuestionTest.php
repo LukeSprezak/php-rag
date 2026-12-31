@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Chat\Application\Service;
 
+use App\Chat\Application\Dto\AnswerMeasurement;
 use App\Chat\Application\Enum\AnswerOutcome;
 use App\Chat\Application\Service\AskQuestion;
 use App\Knowledge\Application\Service\ChunkStore;
@@ -42,7 +43,7 @@ final class AskQuestionTest extends TestCase
     {
         $askQuestion = $this->askQuestion($this->agent($deltas), new InMemoryMessageStore(), [$this->chunk()]);
 
-        $answer = $askQuestion(new UuidV7(), self::QUESTION);
+        $answer = $askQuestion(new UuidV7(), self::QUESTION, new AnswerMeasurement());
 
         self::assertSame($expected, implode('', iterator_to_array($answer->text, false)));
     }
@@ -65,7 +66,7 @@ final class AskQuestionTest extends TestCase
         $conversations = new InMemoryMessageStore();
         $askQuestion = $this->askQuestion($this->agent(['*', '*10 dni**']), $conversations, [$this->chunk()]);
 
-        iterator_to_array($askQuestion($chatId, self::QUESTION)->text, false);
+        iterator_to_array($askQuestion($chatId, self::QUESTION, new AnswerMeasurement())->text, false);
 
         [$question, $answer] = $conversations->load($chatId)->getMessages();
         self::assertSame(self::QUESTION, $question->asText());
@@ -74,37 +75,40 @@ final class AskQuestionTest extends TestCase
 
     public function testAgentIsNotCalledWithoutChunks(): void
     {
+        $measurement = new AnswerMeasurement();
         $agent = new MockAgent();
         $askQuestion = $this->askQuestion($agent, new InMemoryMessageStore(), []);
 
-        $answer = $askQuestion(new UuidV7(), self::QUESTION);
+        $answer = $askQuestion(new UuidV7(), self::QUESTION, $measurement);
 
         self::assertSame([AskQuestion::NOT_FOUND], iterator_to_array($answer->text, false));
         self::assertSame(0, $agent->getCallCount());
-        self::assertSame(AnswerOutcome::NotFound, $answer->measurement->outcome);
+        self::assertSame(AnswerOutcome::NotFound, $measurement->outcome);
     }
 
     public function testTokensAndTruncationAreMeasured(): void
     {
+        $measurement = new AnswerMeasurement();
         $agent = $this->agent(['Termin'], new TokenUsage(promptTokens: 700, completionTokens: 500), new MetadataDelta('finish_reason', new FinishReason(FinishReasonCase::LENGTH, 'length')));
 
-        $answer = $this->askQuestion($agent, new InMemoryMessageStore(), [$this->chunk()])(new UuidV7(), self::QUESTION);
-        self::assertSame(AnswerOutcome::Failed, $answer->measurement->outcome);
+        $answer = $this->askQuestion($agent, new InMemoryMessageStore(), [$this->chunk()])(new UuidV7(), self::QUESTION, $measurement);
+        self::assertSame(AnswerOutcome::Failed, $measurement->outcome);
         iterator_to_array($answer->text, false);
 
-        self::assertSame(AnswerOutcome::Answered, $answer->measurement->outcome);
-        self::assertSame(700, $answer->measurement->promptTokens);
-        self::assertSame(500, $answer->measurement->completionTokens);
-        self::assertTrue($answer->measurement->truncated);
-        self::assertNotNull($answer->measurement->firstTextMs);
+        self::assertSame(AnswerOutcome::Answered, $measurement->outcome);
+        self::assertSame(700, $measurement->promptTokens);
+        self::assertSame(500, $measurement->completionTokens);
+        self::assertTrue($measurement->truncated);
+        self::assertNotNull($measurement->firstTextMs);
     }
 
     public function testRefusalOfTheModelIsNotFound(): void
     {
-        $answer = $this->askQuestion($this->agent([AskQuestion::NOT_FOUND]), new InMemoryMessageStore(), [$this->chunk()])(new UuidV7(), self::QUESTION);
+        $measurement = new AnswerMeasurement();
+        $answer = $this->askQuestion($this->agent([AskQuestion::NOT_FOUND]), new InMemoryMessageStore(), [$this->chunk()])(new UuidV7(), self::QUESTION, $measurement);
         iterator_to_array($answer->text, false);
 
-        self::assertSame(AnswerOutcome::NotFound, $answer->measurement->outcome);
+        self::assertSame(AnswerOutcome::NotFound, $measurement->outcome);
     }
 
     /**

@@ -15,7 +15,6 @@ final readonly class AnswerDto
     public function __construct(
         public array $sources,
         public iterable $text,
-        public AnswerMeasurement $measurement,
     ) {
     }
 }

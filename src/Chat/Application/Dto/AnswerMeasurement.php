@@ -10,10 +10,11 @@ use Symfony\AI\Platform\Metadata\Metadata;
 
 /**
  * Mutable, because the tokens are known only after the last word, when AnswerDto is already returned.
+ * A time is null if the answer failed earlier.
  */
 final class AnswerMeasurement
 {
-    private(set) int $searchMs;
+    private(set) ?int $searchMs = null;
     private(set) ?int $firstTextMs = null;
     private(set) int $totalMs;
     private(set) ?int $promptTokens = null;

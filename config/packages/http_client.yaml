@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../schema.json
+http_client:
+    default_options:
+        retry_failed:
+            # Code 0 is a connection failure. Symfony does not retry it for POST by default, and Ollama uses only POST.
+            http_codes:
+                0: [POST]
+                502: [POST]
+                503: [POST]
+            max_retries: 2
+            delay: 500

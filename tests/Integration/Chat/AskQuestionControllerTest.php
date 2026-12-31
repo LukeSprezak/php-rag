@@ -10,6 +10,7 @@ use App\Knowledge\Application\Service\ChunkStore;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\AI\Agent\MockAgent;
+use Symfony\AI\Platform\Exception\RuntimeException as PlatformException;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\StreamResult;
 use Symfony\AI\Platform\Vector\Vector;
@@ -27,6 +28,7 @@ final class AskQuestionControllerTest extends WebTestCase
 
     private KernelBrowser $client;
     private MockAgent $agent;
+    private ?\Throwable $searchFailure = null;
 
     #[\Override]
     protected function setUp(): void
@@ -42,7 +44,7 @@ final class AskQuestionControllerTest extends WebTestCase
         self::getContainer()->set('ai.agent.chat', $this->agent);
 
         $vectorizer = $this->createStub(VectorizerInterface::class);
-        $vectorizer->method('vectorize')->willReturn(new Vector([1.0]));
+        $vectorizer->method('vectorize')->willReturnCallback(fn (): Vector => null === $this->searchFailure ? new Vector([1.0]) : throw $this->searchFailure);
         self::getContainer()->set('ai.vectorizer.default', $vectorizer);
 
         $chunks = $this->createStub(ChunkStore::class);
@@ -102,6 +104,27 @@ final class AskQuestionControllerTest extends WebTestCase
         $this->ask($this->saveUser('anna@example.com'), new UuidV7());
 
         self::assertStringContainsString('event: error', $this->client->getInternalResponse()->getContent());
+        self::assertSame(['failed'], $this->savedOutcomes());
+    }
+
+    public function testUnavailableModelDuringSearchIsReported(): void
+    {
+        $this->searchFailure = new PlatformException('Cannot connect to the Ollama API.');
+
+        $this->ask($this->saveUser('anna@example.com'), new UuidV7());
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Model jest teraz niedostępny.', $this->client->getInternalResponse()->getContent());
+        self::assertSame(['failed'], $this->savedOutcomes());
+    }
+
+    public function testUnavailableModelDuringAnswerIsReported(): void
+    {
+        $this->agent->addResponse(self::PROMPT, static fn (): StreamResult => throw new PlatformException('Cannot connect to the Ollama API.'));
+
+        $this->ask($this->saveUser('anna@example.com'), new UuidV7());
+
+        self::assertStringContainsString('Model jest teraz niedostępny.', $this->client->getInternalResponse()->getContent());
         self::assertSame(['failed'], $this->savedOutcomes());
     }
 

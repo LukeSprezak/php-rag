@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Chat\UI\Controller;
 
+use App\Chat\Application\Dto\AnswerDto;
+use App\Chat\Application\Dto\AnswerMeasurement;
 use App\Chat\Application\Service\AskQuestion;
 use App\Chat\Infrastructure\Http\Request\AskQuestionRequest;
 use App\Chat\UI\Http\AnswerEventStream;
@@ -32,6 +34,10 @@ final readonly class AskQuestionController
     #[RateLimit('questions', key: static function (array $args): string { return $args['user']->id->toRfc4122(); })]
     public function __invoke(UuidV7 $id, #[MapRequestPayload] AskQuestionRequest $request, #[CurrentUser] User $user): EventStreamResponse
     {
-        return $this->eventStream->response(($this->askQuestion)(ConversationKey::forUser($id, $user->id), $request->question));
+        return $this->eventStream->response(fn (AnswerMeasurement $measurement): AnswerDto => ($this->askQuestion)(
+            ConversationKey::forUser($id, $user->id),
+            $request->question,
+            $measurement,
+        ));
     }
 }
