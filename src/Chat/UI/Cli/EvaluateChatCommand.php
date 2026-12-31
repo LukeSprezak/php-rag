@@ -51,7 +51,7 @@ final readonly class EvaluateChatCommand
     }
 
     /**
-     * @param array{question: string, source?: string, answer?: list<string>, follow_up?: array<mixed>} $case
+     * @param array{question: string, source?: string, answer?: list<string>, forbidden?: list<string>, follow_up?: array<mixed>} $case
      */
     private function case(array $case): EvaluationCaseDto
     {
@@ -59,6 +59,7 @@ final readonly class EvaluateChatCommand
             $case['question'],
             $case['source'] ?? null,
             $case['answer'] ?? [],
+            $case['forbidden'] ?? [],
             isset($case['follow_up']) ? $this->case($case['follow_up']) : null,
         );
     }

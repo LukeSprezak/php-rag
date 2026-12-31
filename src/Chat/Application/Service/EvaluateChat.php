@@ -50,13 +50,23 @@ final readonly class EvaluateChat
                 $answer->sources,
                 static fn (FoundChunkDto $chunk): bool => $chunk->filename.':'.$chunk->page === $case->source,
             ),
-            [] === $case->answers ? AskQuestion::NOT_FOUND === $text : array_any(
-                $case->answers,
-                static fn (string $expected): bool => str_contains(mb_strtolower($text), mb_strtolower($expected)),
-            ),
+            [] === $case->answers
+                ? AskQuestion::NOT_FOUND === $text
+                : $this->containsAny($text, $case->answers) && !$this->containsAny($text, $case->forbidden),
             1 !== preg_match(self::MARKDOWN_OR_CITATION, $text),
             $text,
             microtime(true) - $start,
+        );
+    }
+
+    /**
+     * @param list<string> $phrases
+     */
+    private function containsAny(string $text, array $phrases): bool
+    {
+        return array_any(
+            $phrases,
+            static fn (string $phrase): bool => str_contains(mb_strtolower($text), mb_strtolower($phrase)),
         );
     }
 }
