@@ -14,3 +14,8 @@
 /.env
 /.env.dev
 .playwright-mcp
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###

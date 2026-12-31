@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Knowledge\Application\Service;
+
+use App\Knowledge\Application\Dto\FoundChunkDto;
+use App\Knowledge\Application\Service\ChunkStore;
+use App\Knowledge\Application\Service\SearchChunks;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\AI\Platform\Vector\Vector;
+use Symfony\AI\Store\Document\Metadata;
+use Symfony\AI\Store\Document\VectorDocument;
+use Symfony\AI\Store\Document\VectorizerInterface;
+
+final class SearchChunksTest extends TestCase
+{
+    /**
+     * @param list<string> $byVector
+     * @param list<string> $byTerms
+     * @param list<string> $expected
+     */
+    #[DataProvider('rankings')]
+    public function testRankingsAreFused(array $byVector, array $byTerms, array $expected): void
+    {
+        $store = $this->createStub(ChunkStore::class);
+        $store->method('findByVector')->willReturn(array_map($this->chunk(...), $byVector));
+        $store->method('findByTerms')->willReturn(array_map($this->chunk(...), $byTerms));
+
+        $found = $this->searchChunks($store)('termin płatności');
+
+        self::assertSame($expected, array_map(static fn (FoundChunkDto $chunk): string => $chunk->text, $found));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, list<string>, list<string>}>
+     */
+    public static function rankings(): iterable
+    {
+        yield 'a chunk from both rankings wins' => [['a', 'b'], ['b', 'c'], ['b', 'a', 'c']];
+        yield 'the first place in one ranking beats low places in both' => [
+            ['first', 'v2', 'v3', 'v4', 'low1', 'low2', 'low3'],
+            ['t1', 't2', 't3', 'low1', 'low2', 'low3'],
+            ['first', 't1', 'low1'],
+        ];
+        yield 'a chunk from both rankings is returned once' => [['a'], ['a'], ['a']];
+        yield 'at most three chunks are returned' => [['a', 'b', 'c', 'd'], [], ['a', 'b', 'c']];
+    }
+
+    public function testStopWordsAreNotSearchedAsText(): void
+    {
+        $store = $this->createMock(ChunkStore::class);
+        $store->method('findByVector')->willReturn([]);
+        $store->expects($this->never())->method('findByTerms');
+
+        $this->searchChunks($store)('Co to jest?');
+    }
+
+    private function searchChunks(ChunkStore $store): SearchChunks
+    {
+        $vectorizer = $this->createStub(VectorizerInterface::class);
+        $vectorizer->method('vectorize')->willReturn(new Vector([1.0]));
+
+        return new SearchChunks($vectorizer, $store);
+    }
+
+    private function chunk(string $id): VectorDocument
+    {
+        return new VectorDocument($id, new Vector([1.0]), new Metadata([
+            'document_id' => '01a2c851-bedc-700b-af69-be2d6e3b267e',
+            'filename' => 'regulamin.pdf',
+            'page' => 1,
+            Metadata::KEY_TEXT => $id,
+        ]));
+    }
+}
