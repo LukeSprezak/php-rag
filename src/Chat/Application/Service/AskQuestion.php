@@ -13,6 +13,7 @@ use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\AI\Platform\Message\UserMessage;
+use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Uid\UuidV7;
 
@@ -70,16 +71,42 @@ final readonly class AskQuestion
         } else {
             $execution = $this->agent->call($this->prompt($history, $chunks, $question), ['stream' => true] + self::MODEL_OPTIONS);
 
-            foreach ($execution->asTextStream() as $delta) {
-                $answer .= $delta->getText();
+            foreach ($this->plainText($execution->asTextStream()) as $text) {
+                $answer .= $text;
 
-                yield $delta->getText();
+                yield $text;
             }
         }
 
         // Saved without the chunks to keep the history short, and only after the full answer.
         $this->conversations
             ->save($history->with(Message::ofUser($question))->with(Message::ofAssistant($answer)));
+    }
+
+    /**
+     * The model adds bold and code marks despite the prompt, and a mark can be split between two deltas.
+     *
+     * @param iterable<TextDelta> $deltas
+     *
+     * @return \Generator<string>
+     */
+    private function plainText(iterable $deltas): \Generator
+    {
+        $held = '';
+
+        foreach ($deltas as $delta) {
+            $text = str_replace(['**', '`'], '', $held.$delta->getText());
+            $held = str_ends_with($text, '*') ? '*' : '';
+            $text = substr($text, 0, \strlen($text) - \strlen($held));
+
+            if ('' !== $text) {
+                yield $text;
+            }
+        }
+
+        if ('' !== $held) {
+            yield $held;
+        }
     }
 
     /**
