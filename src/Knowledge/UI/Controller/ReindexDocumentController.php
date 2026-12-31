@@ -11,6 +11,7 @@ use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\UuidV7;
 
 #[AsController]
@@ -21,6 +22,7 @@ final readonly class ReindexDocumentController
     ) {
     }
 
+    #[IsGranted('ROLE_EDITOR')]
     #[Route('/documents/{id}/reindex', requirements: ['id' => Requirement::UUID_V7], methods: [Request::METHOD_POST])]
     public function __invoke(UuidV7 $id): Response
     {

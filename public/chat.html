@@ -29,6 +29,9 @@ button:disabled { opacity: .5; cursor: default; }
 .answer { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .answer.error { color: var(--bad); }
 .sources { margin: 8px 0 0; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+#login { border: 1px solid var(--line); border-radius: 6px; }
+#login form { display: grid; gap: 12px; }
+#login-error { color: var(--bad); font-size: .85rem; margin: 0; }
 #ask { display: flex; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--line); }
 #ask input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; }
 @media (max-width: 700px) { body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } aside { max-height: 40dvh; border-right: 0; border-bottom: 1px solid var(--line); } }
@@ -43,6 +46,7 @@ button:disabled { opacity: .5; cursor: default; }
   </form>
   <p id="upload-error" role="alert"></p>
   <ul id="documents"></ul>
+  <a href="/logout">Wyloguj</a>
 </aside>
 <main>
   <div id="messages" aria-live="polite"></div>
@@ -51,6 +55,14 @@ button:disabled { opacity: .5; cursor: default; }
     <button>Zapytaj</button>
   </form>
 </main>
+<dialog id="login">
+  <form>
+    <input type="email" name="email" placeholder="E-mail" aria-label="E-mail" autocomplete="username" required>
+    <input type="password" name="password" placeholder="Hasło" aria-label="Hasło" autocomplete="current-password" required>
+    <p id="login-error" role="alert"></p>
+    <button>Zaloguj</button>
+  </form>
+</dialog>
 <script>
 const STATUSES = { uploaded: 'W kolejce', processing: 'Przetwarzanie…', ready: 'Gotowy', failed: 'Błąd' };
 const chatId = uuidV7();
@@ -59,6 +71,9 @@ const uploadError = document.querySelector('#upload-error');
 const documentList = document.querySelector('#documents');
 const messages = document.querySelector('#messages');
 const askForm = document.querySelector('#ask');
+const loginDialog = document.querySelector('#login');
+const loginForm = loginDialog.querySelector('form');
+const loginError = document.querySelector('#login-error');
 let refreshTimer;
 
 // crypto.randomUUID() returns v4, but the endpoint accepts only v7.
@@ -78,6 +93,12 @@ function element(tag, className, text = '') {
 }
 
 async function errorMessage(response) {
+  if (response.status === 401) {
+    loginDialog.showModal();
+
+    return 'Zaloguj się, aby kontynuować.';
+  }
+  if (response.status === 403) return 'Nie masz uprawnień do zmiany dokumentów.';
   if (response.status === 413) return 'Plik jest za duży (limit 50 MB).';
   if (response.status >= 500) return 'Błąd serwera, spróbuj ponownie później.';
 
@@ -94,7 +115,11 @@ async function uploadDocument(file) {
 
 async function refreshDocuments() {
   clearTimeout(refreshTimer);
-  const documents = await (await fetch('/documents')).json();
+  const response = await fetch('/documents', { headers: { Accept: 'application/json' } });
+
+  if (response.status === 401) return loginDialog.showModal();
+
+  const documents = await response.json();
 
   documentList.replaceChildren(...documents.map(({ filename, status, failureReason }) => {
     const item = element('li', '', filename);
@@ -169,6 +194,27 @@ async function ask(question) {
     fail('Brak połączenia z serwerem.');
   }
 }
+
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const { email, password } = loginForm.elements;
+  const response = await fetch('/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ email: email.value, password: password.value }),
+  });
+
+  if (!response.ok) {
+    loginError.textContent = 'Nie udało się zalogować. Sprawdź e-mail i hasło.';
+
+    return;
+  }
+
+  loginForm.reset();
+  loginError.textContent = '';
+  loginDialog.close();
+  await refreshDocuments();
+});
 
 uploadForm.addEventListener('submit', async (event) => {
   event.preventDefault();

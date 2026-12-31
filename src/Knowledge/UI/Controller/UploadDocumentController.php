@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Attribute\MapUploadedFile;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Validator\Constraints\File;
 
@@ -24,6 +25,7 @@ final readonly class UploadDocumentController
     ) {
     }
 
+    #[IsGranted('ROLE_EDITOR')]
     #[Route('/documents', methods: [Request::METHOD_POST])]
     public function __invoke(
         #[MapUploadedFile(new File(

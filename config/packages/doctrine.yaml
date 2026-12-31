@@ -19,6 +19,9 @@ doctrine:
             Knowledge:
                 dir: '%kernel.project_dir%/src/Knowledge/Domain/Model'
                 prefix: 'App\Knowledge\Domain\Model'
+            Identity:
+                dir: '%kernel.project_dir%/src/Identity/Domain/Model'
+                prefix: 'App\Identity\Domain\Model'
 
 when@test:
     doctrine:
