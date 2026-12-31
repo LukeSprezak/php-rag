@@ -12,7 +12,7 @@ use Symfony\Component\Uid\Uuid;
 
 final readonly class SearchChunks
 {
-    private const int LIMIT = 3;
+    private const int LIMIT = 5;
     private const int CANDIDATES = 20;
     private const int RRF_K = 2;
 

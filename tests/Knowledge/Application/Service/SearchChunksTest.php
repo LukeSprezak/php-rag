@@ -42,10 +42,10 @@ final class SearchChunksTest extends TestCase
         yield 'the first place in one ranking beats low places in both' => [
             ['first', 'v2', 'v3', 'v4', 'low1', 'low2', 'low3'],
             ['t1', 't2', 't3', 'low1', 'low2', 'low3'],
-            ['first', 't1', 'low1'],
+            ['first', 't1', 'low1', 'low2', 'v2'],
         ];
         yield 'a chunk from both rankings is returned once' => [['a'], ['a'], ['a']];
-        yield 'at most three chunks are returned' => [['a', 'b', 'c', 'd'], [], ['a', 'b', 'c']];
+        yield 'at most five chunks are returned' => [['a', 'b', 'c', 'd', 'e', 'f'], [], ['a', 'b', 'c', 'd', 'e']];
     }
 
     public function testStopWordsAreNotSearchedAsText(): void
