@@ -79,3 +79,36 @@
 - question: 'Jak zgłosić urlop?'
 
 - question: 'Jak zainstalować Dockera na swoim komputerze?'
+
+# Two terms of service with the same wording and different values. The service name is only on page 1.
+- question: 'Ile kosztuje miesięcznie jeden użytkownik w usłudze Kurier?'
+  source: 'regulamin-kurier.pdf:2'
+  answer: ['54 zł']
+
+- question: 'Jaki jest termin płatności faktury za usługę Skrytka?'
+  source: 'regulamin-skrytka.pdf:2'
+  answer: ['10 dni']
+
+- question: 'Jaki jest okres wypowiedzenia umowy na usługę Kurier?'
+  source: 'regulamin-kurier.pdf:3'
+  answer: ['45 dni']
+
+- question: 'Jak długo Skrytka przechowuje dane po zakończeniu umowy?'
+  source: 'regulamin-skrytka.pdf:3'
+  answer: ['62 dni']
+
+- question: 'Jak duży plik mogę przesłać przez Kuriera?'
+  source: 'regulamin-kurier.pdf:4'
+  answer: ['50 GB']
+
+- question: 'Przez ile dni Skrytka trzyma kopie zapasowe?'
+  source: 'regulamin-skrytka.pdf:4'
+  answer: ['37 dni']
+
+- question: 'Jaką dostępność gwarantuje usługa Kurier?'
+  source: 'regulamin-kurier.pdf:5'
+  answer: ['99,9']
+
+- question: 'W ile dni Skrytka rozpatruje reklamację?'
+  source: 'regulamin-skrytka.pdf:5'
+  answer: ['9 dni']

@@ -14,7 +14,7 @@ final readonly class SearchChunks
 {
     private const int LIMIT = 3;
     private const int CANDIDATES = 20;
-    private const int RRF_K = 60;
+    private const int RRF_K = 2;
 
     // ts_rank ignores word frequency, so without this list "jest" would weigh as much as "wypowiedzenia".
     private const array STOP_WORDS = [
