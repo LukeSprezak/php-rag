@@ -28,6 +28,7 @@ final class AccessControlTest extends WebTestCase
 
     public function testAnonymousUserIsRejected(): void
     {
+        self::assertSame(401, $this->statusOf('GET', '/me'));
         self::assertSame(401, $this->statusOf('GET', '/documents'));
         self::assertSame(401, $this->statusOf('POST', '/documents'));
         self::assertSame(401, $this->statusOf('DELETE', self::DOCUMENT));
@@ -64,7 +65,8 @@ final class AccessControlTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('{"email":"anna@example.com","role":"ROLE_READER"}', $this->client->getResponse()->getContent());
-        self::assertSame(200, $this->statusOf('GET', '/documents'));
+        self::assertSame(200, $this->statusOf('GET', '/me'));
+        self::assertSame('{"email":"anna@example.com","role":"ROLE_READER"}', $this->client->getResponse()->getContent());
     }
 
     public function testWrongPasswordIsRejected(): void

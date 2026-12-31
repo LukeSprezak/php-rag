@@ -19,3 +19,7 @@
 /phpunit.xml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
+
+/client/node_modules/
+/client/.yarn/
+/public/app/

@@ -20,7 +20,7 @@ security:
             login_throttling: ~
             logout:
                 path: /logout
-                target: /chat.html
+                target: /app/
 
     # Every new endpoint requires a login unless it is listed here.
     access_control:
