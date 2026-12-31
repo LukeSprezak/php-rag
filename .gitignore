@@ -23,3 +23,4 @@
 /client/node_modules/
 /client/.yarn/
 /public/app/
+/compose.override.yaml
