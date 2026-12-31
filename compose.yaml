@@ -11,6 +11,8 @@ x-php: &php
     REDIS_URL: redis://redis:6379
     MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
     OLLAMA_ENDPOINT: http://ollama:11434
+    # The variables above replace the .env files, which are not in the repository.
+    APP_RUNTIME_OPTIONS: '{"disable_dotenv":true}'
   volumes:
     - .:/app
     - /app/vendor

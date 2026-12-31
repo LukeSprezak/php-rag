@@ -22,7 +22,8 @@ ai:
             model: 'embeddinggemma-2:270m'
 
     message_store:
-        redis:
+        cache:
             conversations:
-                client: 'app.redis'
-                index_name: conversations
+                service: 'conversations.cache'
+                key: conversations
+                ttl: 86400 # seconds since the last question

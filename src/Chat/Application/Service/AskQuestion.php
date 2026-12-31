@@ -29,7 +29,7 @@ final readonly class AskQuestion
         private SearchChunks $searchChunks,
         #[Autowire(service: 'ai.agent.chat')]
         private AgentInterface $agent,
-        #[Autowire(service: 'ai.message_store.redis.conversations')]
+        #[Autowire(service: 'ai.message_store.cache.conversations')]
         private MessageStoreInterface $conversations,
     ) {
     }
