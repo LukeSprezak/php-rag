@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Chat\Application\Service;
 
+use App\Chat\Application\Enum\AnswerOutcome;
 use App\Chat\Application\Service\AskQuestion;
 use App\Knowledge\Application\Service\ChunkStore;
 use App\Knowledge\Application\Service\SearchChunks;
@@ -12,8 +13,14 @@ use PHPUnit\Framework\TestCase;
 use Symfony\AI\Agent\MessageStore\InMemoryMessageStore;
 use Symfony\AI\Agent\MessageStore\MessageStoreInterface;
 use Symfony\AI\Agent\MockAgent;
+use Symfony\AI\Platform\FinishReason\FinishReason;
+use Symfony\AI\Platform\FinishReason\FinishReasonCase;
+use Symfony\AI\Platform\Metadata\StreamListener as MetadataListener;
+use Symfony\AI\Platform\Result\Stream\Delta\MetadataDelta;
 use Symfony\AI\Platform\Result\Stream\Delta\TextDelta;
 use Symfony\AI\Platform\Result\StreamResult;
+use Symfony\AI\Platform\TokenUsage\StreamListener as TokenUsageListener;
+use Symfony\AI\Platform\TokenUsage\TokenUsage;
 use Symfony\AI\Platform\Vector\Vector;
 use Symfony\AI\Store\Document\Metadata;
 use Symfony\AI\Store\Document\VectorDocument;
@@ -74,6 +81,30 @@ final class AskQuestionTest extends TestCase
 
         self::assertSame([AskQuestion::NOT_FOUND], iterator_to_array($answer->text, false));
         self::assertSame(0, $agent->getCallCount());
+        self::assertSame(AnswerOutcome::NotFound, $answer->measurement->outcome);
+    }
+
+    public function testTokensAndTruncationAreMeasured(): void
+    {
+        $agent = $this->agent(['Termin'], new TokenUsage(promptTokens: 700, completionTokens: 500), new MetadataDelta('finish_reason', new FinishReason(FinishReasonCase::LENGTH, 'length')));
+
+        $answer = $this->askQuestion($agent, new InMemoryMessageStore(), [$this->chunk()])(new UuidV7(), self::QUESTION);
+        self::assertSame(AnswerOutcome::Failed, $answer->measurement->outcome);
+        iterator_to_array($answer->text, false);
+
+        self::assertSame(AnswerOutcome::Answered, $answer->measurement->outcome);
+        self::assertSame(700, $answer->measurement->promptTokens);
+        self::assertSame(500, $answer->measurement->completionTokens);
+        self::assertTrue($answer->measurement->truncated);
+        self::assertNotNull($answer->measurement->firstTextMs);
+    }
+
+    public function testRefusalOfTheModelIsNotFound(): void
+    {
+        $answer = $this->askQuestion($this->agent([AskQuestion::NOT_FOUND]), new InMemoryMessageStore(), [$this->chunk()])(new UuidV7(), self::QUESTION);
+        iterator_to_array($answer->text, false);
+
+        self::assertSame(AnswerOutcome::NotFound, $answer->measurement->outcome);
     }
 
     /**
@@ -94,13 +125,14 @@ final class AskQuestionTest extends TestCase
     /**
      * @param list<string> $deltas
      */
-    private function agent(array $deltas): MockAgent
+    private function agent(array $deltas, TokenUsage|MetadataDelta ...$metadata): MockAgent
     {
-        return new MockAgent([self::PROMPT => new StreamResult((static function () use ($deltas): \Generator {
+        return new MockAgent([self::PROMPT => new StreamResult((static function () use ($deltas, $metadata): \Generator {
             foreach ($deltas as $delta) {
                 yield new TextDelta($delta);
             }
-        })())]);
+            yield from $metadata;
+        })(), [new MetadataListener(), new TokenUsageListener()])]);
     }
 
     private function chunk(): VectorDocument

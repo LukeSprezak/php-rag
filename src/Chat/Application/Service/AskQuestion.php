@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Chat\Application\Service;
 
 use App\Chat\Application\Dto\AnswerDto;
+use App\Chat\Application\Dto\AnswerMeasurement;
+use App\Chat\Application\Enum\AnswerOutcome;
 use App\Knowledge\Application\Dto\FoundChunkDto;
 use App\Knowledge\Application\Service\SearchChunks;
 use Symfony\AI\Agent\AgentInterface;
@@ -36,10 +38,12 @@ final readonly class AskQuestion
 
     public function __invoke(UuidV7 $chatId, string $question): AnswerDto
     {
+        $measurement = new AnswerMeasurement();
         $history = $this->conversations->load($chatId);
         $chunks = ($this->searchChunks)($this->searchText($history, $question));
+        $measurement->searchFinished();
 
-        return new AnswerDto($chunks, $this->answer($history, $chunks, $question));
+        return new AnswerDto($chunks, $this->answer($history, $chunks, $question, $measurement), $measurement);
     }
 
     /**
@@ -58,11 +62,12 @@ final readonly class AskQuestion
      * @param MessageBag $history
      * @param list<FoundChunkDto> $chunks
      * @param string $question
+     * @param AnswerMeasurement $measurement
      * @return \Generator<string>
      * @throws ExceptionInterface
      * @throws \Symfony\AI\Platform\Exception\ExceptionInterface
      */
-    private function answer(MessageBag $history, array $chunks, string $question): \Generator
+    private function answer(MessageBag $history, array $chunks, string $question, AnswerMeasurement $measurement): \Generator
     {
         $answer = '';
 
@@ -72,15 +77,19 @@ final readonly class AskQuestion
             $execution = $this->agent->call($this->prompt($history, $chunks, $question), ['stream' => true] + self::MODEL_OPTIONS);
 
             foreach ($this->plainText($execution->asTextStream()) as $text) {
+                $measurement->textReceived();
                 $answer .= $text;
 
                 yield $text;
             }
+
+            $measurement->modelFinished($execution->getMetadata());
         }
 
         // Saved without the chunks to keep the history short, and only after the full answer.
         $this->conversations
             ->save($history->with(Message::ofUser($question))->with(Message::ofAssistant($answer)));
+        $measurement->answered(self::NOT_FOUND === trim($answer) ? AnswerOutcome::NotFound : AnswerOutcome::Answered);
     }
 
     /**

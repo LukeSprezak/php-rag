@@ -9,6 +9,7 @@ use App\Knowledge\Domain\Exception\PdfExtractionFailedException;
 use App\Knowledge\Domain\Model\Document;
 use App\Knowledge\Domain\Repository\DocumentRepositoryInterface;
 use App\Knowledge\Domain\Service\DocumentStorage;
+use App\Knowledge\Domain\Service\InjectionDetector;
 use App\Knowledge\Domain\Service\PdfTextExtractor;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -33,6 +34,7 @@ final readonly class IndexDocumentCommandHandler
         private DocumentRepositoryInterface $documents,
         private DocumentStorage $storage,
         private PdfTextExtractor $extractor,
+        private InjectionDetector $injectionDetector,
         #[Autowire(service: 'ai.vectorizer.default')]
         private VectorizerInterface $vectorizer,
         private ChunkStore $chunks,
@@ -64,6 +66,14 @@ final readonly class IndexDocumentCommandHandler
             return;
         }
 
+        foreach ($pages as $page => $text) {
+            if (null !== $quote = $this->injectionDetector->detect($text)) {
+                $this->reject($command->documentId, "Page $page contains an instruction for the model: \"$quote\"");
+
+                return;
+            }
+        }
+
         $chunks = $this->embed($document, $pages);
 
         $this->entityManager->wrapInTransaction(function () use ($command, $chunks): void {
@@ -76,6 +86,25 @@ final readonly class IndexDocumentCommandHandler
 
             $this->chunks->replace($document->id, $chunks);
             $document->markReady();
+            $this->documents->save($document);
+        });
+    }
+
+    /**
+     * Removes the chunks of the previous indexing, so a rejected document is not searched.
+     */
+    private function reject(Uuid $documentId, string $reason): void
+    {
+        $this->entityManager->wrapInTransaction(function () use ($documentId, $reason): void {
+            $document = $this->documents->findForUpdate($documentId);
+
+            // Deleted while it was being indexed.
+            if (null === $document) {
+                return;
+            }
+
+            $this->chunks->remove($documentId);
+            $document->markFailed($reason);
             $this->documents->save($document);
         });
     }

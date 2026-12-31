@@ -34,7 +34,7 @@ final class AskQuestionControllerTest extends WebTestCase
         $this->client = self::createClient();
         // The replaced services must stay for all requests of a test.
         $this->client->disableReboot();
-        self::getContainer()->get(Connection::class)->executeStatement('TRUNCATE app_user');
+        self::getContainer()->get(Connection::class)->executeStatement('TRUNCATE app_user, answer_statistics');
 
         $this->agent = new MockAgent([self::PROMPT => static fn (): StreamResult => new StreamResult((static function (): \Generator {
             yield new TextDelta('10 dni');
@@ -82,6 +82,35 @@ final class AskQuestionControllerTest extends WebTestCase
 
         $this->ask($this->saveUser('jan@example.com'), new UuidV7());
         self::assertResponseIsSuccessful();
+    }
+
+    public function testAnswerIsSavedInTheStatistics(): void
+    {
+        $this->ask($this->saveUser('anna@example.com'), new UuidV7());
+
+        self::assertSame(['answered'], $this->savedOutcomes());
+    }
+
+    public function testModelFailureIsSavedInTheStatistics(): void
+    {
+        $this->agent->addResponse(self::PROMPT, static fn (): StreamResult => new StreamResult((static function (): \Generator {
+            yield new TextDelta('10');
+
+            throw new \RuntimeException('Ollama is down.');
+        })()));
+
+        $this->ask($this->saveUser('anna@example.com'), new UuidV7());
+
+        self::assertStringContainsString('event: error', $this->client->getInternalResponse()->getContent());
+        self::assertSame(['failed'], $this->savedOutcomes());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function savedOutcomes(): array
+    {
+        return self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT outcome FROM answer_statistics');
     }
 
     private function messagesSentToTheModel(User $user, UuidV7 $chatId): int

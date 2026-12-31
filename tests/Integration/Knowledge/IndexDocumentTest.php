@@ -10,6 +10,7 @@ use App\Knowledge\Application\UseCase\Command\IndexDocument\IndexDocumentCommand
 use App\Knowledge\Domain\Model\Document;
 use App\Knowledge\Domain\Repository\DocumentRepositoryInterface;
 use App\Knowledge\Domain\Service\DocumentStorage;
+use App\Knowledge\Domain\Service\InjectionDetector;
 use App\Knowledge\Domain\Service\PdfTextExtractor;
 use App\Tests\Integration\DatabaseTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -93,6 +94,7 @@ final class IndexDocumentTest extends DatabaseTestCase
             self::getContainer()->get(DocumentRepositoryInterface::class),
             $this->createStub(DocumentStorage::class),
             $extractor,
+            new InjectionDetector(),
             $vectorizer,
             self::getContainer()->get(ChunkStore::class),
             new NullLogger(),

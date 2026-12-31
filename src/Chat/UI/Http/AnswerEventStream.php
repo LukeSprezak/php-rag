@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Chat\UI\Http;
 
 use App\Chat\Application\Dto\AnswerDto;
+use App\Chat\Infrastructure\Statistics\AnswerStatistics;
 use App\Knowledge\Application\Dto\FoundChunkDto;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\EventStreamResponse;
@@ -13,6 +14,7 @@ use Symfony\Component\HttpFoundation\ServerEvent;
 final readonly class AnswerEventStream
 {
     public function __construct(
+        private AnswerStatistics $statistics,
         private LoggerInterface $logger
     ) {
     }
@@ -38,15 +40,24 @@ final readonly class AnswerEventStream
             foreach ($answer->text as $text) {
                 yield $this->event('delta', ['text' => $text]);
             }
+
+            $last = $this->event('done', []);
         } catch (\Throwable $exception) {
             $this->logger->error('Answer generation failed: '.$exception->getMessage(), ['exception' => $exception]);
 
-            yield $this->event('error', ['message' => 'Nie udało się wygenerować odpowiedzi.']);
-
-            return;
+            $last = $this->event('error', ['message' => 'Nie udało się wygenerować odpowiedzi.']);
         }
 
-        yield $this->event('done', []);
+        $answer->measurement->stop();
+
+        yield $last;
+
+        try {
+            $this->statistics->save($answer->measurement);
+        } catch (\Throwable $exception) {
+            // The user already has the answer, and an uncaught error would break the end of the stream.
+            $this->logger->error('Saving the statistics failed: '.$exception->getMessage(), ['exception' => $exception]);
+        }
     }
 
     /**
