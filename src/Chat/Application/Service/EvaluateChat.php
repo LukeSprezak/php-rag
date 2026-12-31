@@ -12,7 +12,7 @@ use Symfony\Component\Uid\UuidV7;
 
 final readonly class EvaluateChat
 {
-    private const string MARKDOWN_OR_CITATION = '/[*`§\[]|^#|\.pdf|\bs\. ?\d/mu';
+    private const string MARKDOWN_OR_CITATION = '/[*`§\[]|^#|\.pdf|\bs\. ?\d|Informacja ta pochodzi/mu';
 
     public function __construct(
         private AskQuestion $askQuestion,

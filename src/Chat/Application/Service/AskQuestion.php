@@ -115,7 +115,7 @@ final readonly class AskQuestion
     private function prompt(MessageBag $history, array $chunks, string $question): MessageBag
     {
         $fragments = implode("\n\n", array_map(
-            static fn (FoundChunkDto $chunk): string => \sprintf("[%s, s. %d]\n%s", $chunk->filename, $chunk->page, $chunk->text),
+            static fn (FoundChunkDto $chunk): string => \sprintf("[%s]\n%s", pathinfo($chunk->filename, \PATHINFO_FILENAME), $chunk->text),
             $chunks,
         ));
 
