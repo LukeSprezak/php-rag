@@ -137,6 +137,46 @@
   answer: ['Skrytka']
   forbidden: ['Kurier szybciej', 'Kurier rozpatruje reklamacje szybciej']
 
+- question: 'Która usługa jest tańsza, Kurier czy Skrytka?'
+  source: 'regulamin-skrytka.pdf:2'
+  answer: ['Skrytka']
+  forbidden: ['Kurier jest tańsz']
+
+- question: 'Która usługa ma krótszy okres wypowiedzenia?'
+  source: 'regulamin-skrytka.pdf:3'
+  answer: ['31 dni']
+  forbidden: ['Kurier ma krótszy']
+
+- question: 'Która usługa pozwala przesłać większy plik?'
+  source: 'regulamin-kurier.pdf:4'
+  answer: ['50 GB']
+  forbidden: ['Skrytka pozwala przesłać większy']
+
+- question: 'Która usługa ma wyższą gwarantowaną dostępność?'
+  source: 'regulamin-kurier.pdf:5'
+  answer: ['99,9']
+  forbidden: ['Skrytka ma wyższą']
+
+- question: 'Która usługa szybciej odpowiada na zgłoszenie awarii?'
+  source: 'regulamin-skrytka.pdf:5'
+  answer: ['4 godzin']
+  forbidden: ['Kurier szybciej']
+
+- question: 'Która usługa dłużej przechowuje dane po zakończeniu umowy?'
+  source: 'regulamin-skrytka.pdf:3'
+  answer: ['62 dni']
+  forbidden: ['Kurier dłużej']
+
+- question: 'Która usługa szybciej zwraca nadpłatę?'
+  source: 'regulamin-kurier.pdf:3'
+  answer: ['13 dni']
+  forbidden: ['Skrytka szybciej']
+
+- question: 'Która usługa dłużej trzyma wpisy w dzienniku logowań?'
+  source: 'regulamin-kurier.pdf:4'
+  answer: ['180 dni']
+  forbidden: ['Skrytka dłużej']
+
 - question: 'O ile więcej żądań na minutę ma partner niż zwykły klient?'
   source: 'api-zamowien.pdf:2'
   answer: ['660']

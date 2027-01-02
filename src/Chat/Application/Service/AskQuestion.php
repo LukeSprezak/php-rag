@@ -124,12 +124,31 @@ final readonly class AskQuestion
     {
         $fragments = implode("\n\n", array_map(
             static fn (FoundChunkDto $chunk): string => \sprintf("[%s]\n%s", pathinfo($chunk->filename, \PATHINFO_FILENAME), $chunk->text),
-            $chunks,
+            $this->groupByDocument($chunks),
         ));
 
         return new MessageBag(
             ...\array_slice($history->getMessages(), -self::HISTORY_MESSAGES),
             ...[Message::ofUser("Fragmenty dokumentów:\n\n$fragments\n\nPytanie: $question")],
         );
+    }
+
+    /**
+     * Fragments of one document stand together, because the model mixes up values from similar documents.
+     * Documents keep the order of their best fragment.
+     *
+     * @param non-empty-list<FoundChunkDto> $chunks
+     *
+     * @return non-empty-list<FoundChunkDto>
+     */
+    private function groupByDocument(array $chunks): array
+    {
+        $documents = [];
+
+        foreach ($chunks as $chunk) {
+            $documents[(string) $chunk->documentId][] = $chunk;
+        }
+
+        return array_merge(...array_values($documents));
     }
 }

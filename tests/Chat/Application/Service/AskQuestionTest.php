@@ -60,6 +60,25 @@ final class AskQuestionTest extends TestCase
         yield 'asterisk at the end' => [['10 dni', '*'], '10 dni*'];
     }
 
+    public function testFragmentsAreGroupedByDocumentOnlyInThePrompt(): void
+    {
+        $kurier = '01a2c851-bedc-700b-af69-be2d6e3b267e';
+        $skrytka = '01a2c851-bedc-700b-af69-be2d6e3b267f';
+        $prompt = "Fragmenty dokumentów:\n\n[kurier]\nA1\n\n[kurier]\nA2\n\n[skrytka]\nB1\n\nPytanie: ".self::QUESTION;
+        $agent = new MockAgent([$prompt => new StreamResult((static fn (): \Generator => yield new TextDelta('10 dni'))())]);
+        $askQuestion = $this->askQuestion($agent, new InMemoryMessageStore(), [
+            $this->chunk('A1', $kurier, 'kurier.pdf'),
+            $this->chunk('B1', $skrytka, 'skrytka.pdf'),
+            $this->chunk('A2', $kurier, 'kurier.pdf'),
+        ]);
+
+        $answer = $askQuestion(new UuidV7(), self::QUESTION, new AnswerMeasurement());
+        iterator_to_array($answer->text, false);
+
+        self::assertSame(1, $agent->getCallCount());
+        self::assertSame(['A1', 'B1', 'A2'], array_column($answer->sources, 'text'));
+    }
+
     public function testHistoryIsSavedWithoutMarkdown(): void
     {
         $chatId = new UuidV7();
@@ -139,13 +158,16 @@ final class AskQuestionTest extends TestCase
         })(), [new MetadataListener(), new TokenUsageListener()])]);
     }
 
-    private function chunk(): VectorDocument
-    {
-        return new VectorDocument('chunk', new Vector([1.0]), new Metadata([
-            'document_id' => '01a2c851-bedc-700b-af69-be2d6e3b267e',
-            'filename' => 'regulamin.pdf',
+    private function chunk(
+        string $text = 'Termin wynosi 10 dni.',
+        string $documentId = '01a2c851-bedc-700b-af69-be2d6e3b267e',
+        string $filename = 'regulamin.pdf',
+    ): VectorDocument {
+        return new VectorDocument($text, new Vector([1.0]), new Metadata([
+            'document_id' => $documentId,
+            'filename' => $filename,
             'page' => 1,
-            Metadata::KEY_TEXT => 'Termin wynosi 10 dni.',
+            Metadata::KEY_TEXT => $text,
         ]));
     }
 }
