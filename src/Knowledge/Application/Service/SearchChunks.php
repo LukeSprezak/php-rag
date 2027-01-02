@@ -25,6 +25,11 @@ final readonly class SearchChunks
         'są', 'sa', 'się', 'sie', 'ta', 'tak', 'te', 'tego', 'tej', 'ten', 'to', 'tym', 'u', 'w', 'we', 'z', 'za', 'ze', 'że',
     ];
 
+    // Everyday words that the documents do not use. The key is added to the question when a word starts with one of the stems.
+    private const array SYNONYMS = [
+        'miesięczna opłata' => ['tańsz', 'tani', 'droż', 'drog', 'cena', 'ceny', 'cenę', 'koszt'],
+    ];
+
     public function __construct(
         #[Autowire(service: 'ai.vectorizer.default')]
         private VectorizerInterface $vectorizer,
@@ -37,6 +42,7 @@ final readonly class SearchChunks
      */
     public function __invoke(string $question): array
     {
+        $question = $this->withSynonyms($question);
         $terms = $this->terms($question);
 
         $found = $this->fuse(
@@ -54,6 +60,17 @@ final readonly class SearchChunks
                 $metadata->getText(),
             );
         }, \array_slice($found, 0, self::LIMIT));
+    }
+
+    private function withSynonyms(string $question): string
+    {
+        foreach (self::SYNONYMS as $synonym => $stems) {
+            if (1 === preg_match('/(?<!\p{L})(?:'.implode('|', $stems).')/iu', $question)) {
+                $question .= ' '.$synonym;
+            }
+        }
+
+        return $question;
     }
 
     /**

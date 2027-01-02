@@ -57,6 +57,31 @@ final class SearchChunksTest extends TestCase
         $this->searchChunks($store)('Co to jest?');
     }
 
+    /**
+     * @param list<string> $expectedTerms
+     */
+    #[DataProvider('questions')]
+    public function testSynonymsAreAddedToBothSearches(string $question, string $expectedText, array $expectedTerms): void
+    {
+        $vectorizer = $this->createMock(VectorizerInterface::class);
+        $vectorizer->expects($this->once())->method('vectorize')->with($expectedText)->willReturn(new Vector([1.0]));
+        $store = $this->createMock(ChunkStore::class);
+        $store->method('findByVector')->willReturn([]);
+        $store->expects($this->once())->method('findByTerms')->with($expectedTerms)->willReturn([]);
+
+        new SearchChunks($vectorizer, $store)($question);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, list<string>}>
+     */
+    public static function questions(): iterable
+    {
+        yield 'a word about the price' => ['Która usługa jest Tańsza?', 'Która usługa jest Tańsza? miesięczna opłata', ['usługa', 'tańsza', 'miesięczna', 'opłata']];
+        yield 'no such word' => ['Jaki jest termin płatności?', 'Jaki jest termin płatności?', ['termin', 'płatności']];
+        yield 'a stem inside another word' => ['Kiedy jest scena?', 'Kiedy jest scena?', ['scena']];
+    }
+
     private function searchChunks(ChunkStore $store): SearchChunks
     {
         $vectorizer = $this->createStub(VectorizerInterface::class);
