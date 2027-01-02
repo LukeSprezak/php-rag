@@ -82,6 +82,30 @@ final class SearchChunksTest extends TestCase
         yield 'a stem inside another word' => ['Kiedy jest scena?', 'Kiedy jest scena?', ['scena']];
     }
 
+    /**
+     * @param list<string> $byTerms
+     * @param list<string> $expected
+     */
+    #[DataProvider('distances')]
+    public function testQuestionsFarFromTheDocumentsFindNothing(float $distance, array $byTerms, array $expected): void
+    {
+        $store = $this->createStub(ChunkStore::class);
+        $store->method('findByVector')->willReturn([$this->chunk('a', $distance)]);
+        $store->method('findByTerms')->willReturn(array_map($this->chunk(...), $byTerms));
+
+        self::assertSame($expected, array_column($this->searchChunks($store)('Opowiedz dowcip.'), 'text'));
+    }
+
+    /**
+     * @return iterable<string, array{float, list<string>, list<string>}>
+     */
+    public static function distances(): iterable
+    {
+        yield 'far and without common words' => [0.26, [], []];
+        yield 'close and without common words' => [0.24, [], ['a']];
+        yield 'far and with common words' => [0.4, ['a'], ['a']];
+    }
+
     private function searchChunks(ChunkStore $store): SearchChunks
     {
         $vectorizer = $this->createStub(VectorizerInterface::class);
@@ -90,13 +114,13 @@ final class SearchChunksTest extends TestCase
         return new SearchChunks($vectorizer, $store);
     }
 
-    private function chunk(string $id): VectorDocument
+    private function chunk(string $id, ?float $score = null): VectorDocument
     {
         return new VectorDocument($id, new Vector([1.0]), new Metadata([
             'document_id' => '01a2c851-bedc-700b-af69-be2d6e3b267e',
             'filename' => 'regulamin.pdf',
             'page' => 1,
             Metadata::KEY_TEXT => $id,
-        ]));
+        ]), $score);
     }
 }

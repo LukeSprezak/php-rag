@@ -15,6 +15,8 @@ final readonly class SearchChunks
     private const int LIMIT = 5;
     private const int CANDIDATES = 20;
     private const int RRF_K = 2;
+    // Cosine distance measured for embeddinggemma-2:270m. Measure it again after a change of the embedding model.
+    private const float MAX_DISTANCE_WITHOUT_TERMS = 0.25;
 
     // ts_rank ignores word frequency, so without this list "jest" would weigh as much as "wypowiedzenia".
     private const array STOP_WORDS = [
@@ -45,10 +47,12 @@ final readonly class SearchChunks
         $question = $this->withSynonyms($question);
         $terms = $this->terms($question);
 
-        $found = $this->fuse(
-            $this->chunks->findByVector($this->vectorizer->vectorize($question), self::CANDIDATES),
-            [] === $terms ? [] : $this->chunks->findByTerms($terms, self::CANDIDATES),
-        );
+        $byVector = $this->chunks->findByVector($this->vectorizer->vectorize($question), self::CANDIDATES);
+        $byText = [] === $terms ? [] : $this->chunks->findByTerms($terms, self::CANDIDATES);
+
+        if ($this->isOffTopic($byVector, $byText)) {
+            return [];
+        }
 
         return array_map(static function (VectorDocumentInterface $chunk): FoundChunkDto {
             $metadata = $chunk->getMetadata();
@@ -59,7 +63,18 @@ final readonly class SearchChunks
                 $metadata['page'],
                 $metadata->getText(),
             );
-        }, \array_slice($found, 0, self::LIMIT));
+        }, \array_slice($this->fuse($byVector, $byText), 0, self::LIMIT));
+    }
+
+    /**
+     * True when no word of the question is in the documents and the closest fragment is far from the question.
+     *
+     * @param list<VectorDocumentInterface> $byVector closest first
+     * @param list<VectorDocumentInterface> $byText
+     */
+    private function isOffTopic(array $byVector, array $byText): bool
+    {
+        return [] === $byText && [] !== $byVector && $byVector[0]->getScore() > self::MAX_DISTANCE_WITHOUT_TERMS;
     }
 
     private function withSynonyms(string $question): string
