@@ -20341,9 +20341,6 @@
         "serializer": {
             "$ref": "#/$defs/nodes/serializer"
         },
-        "twig": {
-            "$ref": "#/$defs/nodes/twig"
-        },
         "type_info": {
             "$ref": "#/$defs/nodes/type_info"
         },
@@ -20522,9 +20519,6 @@
                 },
                 "serializer": {
                     "$ref": "#/$defs/nodes/serializer"
-                },
-                "twig": {
-                    "$ref": "#/$defs/nodes/twig"
                 },
                 "type_info": {
                     "$ref": "#/$defs/nodes/type_info"

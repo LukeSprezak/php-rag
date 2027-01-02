@@ -51,7 +51,12 @@ const request = async (url: string, options: RequestInit = {}): Promise<Response
 };
 
 const postJson = (url: string, body: unknown): Promise<Response> =>
-  request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  request(url, {
+    method: 'POST',
+    // X-Requested-With: without it the Symfony profiler adds its own events to the answer stream, and their data is not JSON.
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    body: JSON.stringify(body),
+  });
 
 /** Reads server-sent events. EventSource cannot be used, because it sends only GET requests. */
 export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<AnswerEvent> {
